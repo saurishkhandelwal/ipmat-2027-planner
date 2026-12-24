@@ -409,25 +409,58 @@
       </div>
 
       <div id="subMock" class="hidden col" style="gap:12px;">
+        <!-- 3 Category Summary Tiles -->
+        <div class="grid g-3">
+          <button type="button" class="card" id="mkTileIndore" onclick="setMockFilter('indore')" style="text-align:left; padding:12px; cursor:pointer;">
+            <div class="muted" style="font-weight:700;">IPMAT Indore</div>
+            <div class="tnum" style="font-size:17px; font-weight:700; margin-top:2px;" id="mkSumIndore">— / 360</div>
+            <div class="muted tnum" id="mkCntIndore">0 logged</div>
+          </button>
+          <button type="button" class="card" id="mkTileRohtak" onclick="setMockFilter('rohtak')" style="text-align:left; padding:12px; cursor:pointer;">
+            <div class="muted" style="font-weight:700;">IPMAT Rohtak</div>
+            <div class="tnum" style="font-size:17px; font-weight:700; margin-top:2px;" id="mkSumRohtak">— / 480</div>
+            <div class="muted tnum" id="mkCntRohtak">0 logged</div>
+          </button>
+          <button type="button" class="card" id="mkTileJipmat" onclick="setMockFilter('jipmat')" style="text-align:left; padding:12px; cursor:pointer;">
+            <div class="muted" style="font-weight:700;">JIPMAT</div>
+            <div class="tnum" style="font-size:17px; font-weight:700; margin-top:2px;" id="mkSumJipmat">— / 400</div>
+            <div class="muted tnum" id="mkCntJipmat">0 logged</div>
+          </button>
+        </div>
+
         <div class="grid g-2">
           <div class="card col">
-            <h2>Log Mock Score</h2>
+            <div class="row between fwrap">
+              <h2>Log Mock Score</h2>
+              <span class="pill tnum" id="mkLiveTotal">0 / 360</span>
+            </div>
+            <div class="row fwrap" id="mkCatBtns" style="gap:6px;">
+              <button type="button" data-mc="indore" class="btn-primary btn-sm">Indore (360)</button>
+              <button type="button" data-mc="rohtak" class="btn-sm">Rohtak (480)</button>
+              <button type="button" data-mc="jipmat" class="btn-sm">JIPMAT (400)</button>
+            </div>
             <div class="grid g-2">
               <input id="mkName" type="text" placeholder="e.g. LIVE Mock 8" />
               <input id="mkDate" type="date" value="2026-12-28" />
             </div>
             <div class="grid g-3">
-              <div><label class="muted">QA (SA)</label><input id="mkSA" type="number" placeholder="0" style="width:100%;" /></div>
-              <div><label class="muted">QA (MCQ)</label><input id="mkMCQ" type="number" placeholder="0" style="width:100%;" /></div>
-              <div><label class="muted">VA</label><input id="mkVA" type="number" placeholder="0" style="width:100%;" /></div>
+              <div><label class="muted" id="mkLbl1">QA (SA)</label><input id="mkS1" type="number" placeholder="0" style="width:100%;" /></div>
+              <div><label class="muted" id="mkLbl2">QA (MCQ)</label><input id="mkS2" type="number" placeholder="0" style="width:100%;" /></div>
+              <div><label class="muted" id="mkLbl3">VA</label><input id="mkS3" type="number" placeholder="0" style="width:100%;" /></div>
             </div>
             <input id="mkNote" type="text" placeholder="Key mistake or topic to revise..." />
             <button id="btnMkAdd" class="btn-primary">Save Mock Score</button>
           </div>
           <div class="card col">
-            <div class="row between">
+            <div class="row between fwrap">
               <h2>Score Trend</h2>
               <span class="muted tnum" id="mkAvg">Avg: — · Best: —</span>
+            </div>
+            <div class="row fwrap" id="mkFilters" style="gap:5px;">
+              <button type="button" data-mf="ALL" class="fbtn btn-sm active">All</button>
+              <button type="button" data-mf="indore" class="fbtn btn-sm">Indore</button>
+              <button type="button" data-mf="rohtak" class="fbtn btn-sm">Rohtak</button>
+              <button type="button" data-mf="jipmat" class="fbtn btn-sm">JIPMAT</button>
             </div>
             <div id="mkChart" style="width:100%; overflow-x:auto;"></div>
           </div>
@@ -1130,38 +1163,138 @@
       if (state.planSub === 'catch') document.getElementById('planSubStat').textContent = `${done} / ${tot} blocks done`;
     }
 
+    const MOCK_CATS = {
+      indore: { name:'IPMAT Indore', short:'Indore', max:360, labels:['QA (SA)','QA (MCQ)','VA'], sample:'e.g. LIVE Mock 8', color:'var(--chart-1,#2563eb)' },
+      rohtak: { name:'IPMAT Rohtak', short:'Rohtak', max:480, labels:['QA','LR','VA'], sample:'e.g. Rohtak Mock 01', color:'var(--chart-2,#0891b2)' },
+      jipmat: { name:'JIPMAT', short:'JIPMAT', max:400, labels:['QA','LR','VA'], sample:'e.g. JIPMAT Mock 01', color:'var(--chart-3,#d97706)' }
+    };
+    let mkCat = 'indore';
+    let mkFilter = 'ALL';
+
+    function normMock(m) {
+      const cat = m.cat && MOCK_CATS[m.cat] ? m.cat : 'indore';
+      const meta = MOCK_CATS[cat];
+      const s1 = m.s1 !== undefined ? Number(m.s1) : (Number(m.sa) || 0);
+      const s2 = m.s2 !== undefined ? Number(m.s2) : (Number(m.mcq) || 0);
+      const s3 = m.s3 !== undefined ? Number(m.s3) : (Number(m.va) || 0);
+      const total = s1 + s2 + s3;
+      return { ...m, cat, max: meta.max, s1, s2, s3, total };
+    }
+
+    function setMockCat(cat) {
+      if (!MOCK_CATS[cat]) return;
+      mkCat = cat;
+      const meta = MOCK_CATS[cat];
+      document.querySelectorAll('#mkCatBtns button').forEach(b => {
+        b.className = b.dataset.mc === cat ? 'btn-primary btn-sm' : 'btn-sm';
+      });
+      document.getElementById('mkLbl1').textContent = meta.labels[0];
+      document.getElementById('mkLbl2').textContent = meta.labels[1];
+      document.getElementById('mkLbl3').textContent = meta.labels[2];
+      document.getElementById('mkName').placeholder = meta.sample;
+      updateMockLiveTotal();
+    }
+
+    function updateMockLiveTotal() {
+      const s1 = Number(document.getElementById('mkS1').value) || 0;
+      const s2 = Number(document.getElementById('mkS2').value) || 0;
+      const s3 = Number(document.getElementById('mkS3').value) || 0;
+      const meta = MOCK_CATS[mkCat] || MOCK_CATS.indore;
+      const sum = s1 + s2 + s3;
+      const el = document.getElementById('mkLiveTotal');
+      el.textContent = `${sum} / ${meta.max}`;
+      el.className = sum > meta.max ? 'pill pill-backlog tnum' : 'pill tnum';
+    }
+
+    function setMockFilter(f) {
+      mkFilter = f;
+      renderMocks();
+    }
+
     function renderMocks() {
-      const mks = (state.mocks || []).slice().sort((a,b) => a.date.localeCompare(b.date));
-      document.getElementById('mockCount').textContent = mks.length;
-      if (state.planSub === 'mock') document.getElementById('planSubStat').textContent = `${mks.length} / 67 mocks logged`;
+      const all = (state.mocks || []).map(normMock).sort((a,b) => a.date.localeCompare(b.date));
+      document.getElementById('mockCount').textContent = all.length;
+      if (state.planSub === 'mock') document.getElementById('planSubStat').textContent = `${all.length} / 67 mocks logged`;
+
+      // Update 3 category tiles
+      ['indore','rohtak','jipmat'].forEach(c => {
+        const meta = MOCK_CATS[c];
+        const sub = all.filter(m => m.cat === c);
+        const cap = c[0].toUpperCase() + c.slice(1);
+        const best = sub.length ? Math.max(...sub.map(x => x.total)) : null;
+        document.getElementById('mkSum' + cap).textContent = best !== null ? `Best ${best} / ${meta.max}` : `— / ${meta.max}`;
+        document.getElementById('mkCnt' + cap).textContent = `${sub.length} logged`;
+        document.getElementById('mkTile' + cap).style.borderColor = mkFilter === c ? meta.color : '';
+      });
+
+      // Update filter pills
+      document.querySelectorAll('#mkFilters .fbtn').forEach(b => {
+        const f = b.dataset.mf;
+        b.classList.toggle('active', f === mkFilter);
+        const cnt = f === 'ALL' ? all.length : all.filter(m => m.cat === f).length;
+        b.textContent = f === 'ALL' ? `All (${cnt})` : `${MOCK_CATS[f].short} (${cnt})`;
+      });
+
+      const mks = mkFilter === 'ALL' ? all : all.filter(m => m.cat === mkFilter);
       if (!mks.length) {
         document.getElementById('mkAvg').textContent = 'Avg: — · Best: —';
-        document.getElementById('mkChart').innerHTML = `<div class="soft muted">Log your first mock score to see a simple trend line here.</div>`;
+        document.getElementById('mkChart').innerHTML = `<div class="soft muted">No ${mkFilter==='ALL'?'':MOCK_CATS[mkFilter].name+' '}mocks logged yet. Add one on the left to see the trend chart.</div>`;
         document.getElementById('mkList').innerHTML = '';
         return;
       }
-      const vals = mks.map(m => m.total);
-      document.getElementById('mkAvg').textContent = `Avg: ${(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1)} · Best: ${Math.max(...vals)}`;
-      const W = 380, H = 130, pad = 26, minV = Math.min(...vals, 0), maxV = Math.max(...vals, minV + 20);
-      const pts = mks.map((m, i) => ({ x: mks.length===1 ? W/2 : pad + (i/(mks.length-1))*(W-pad*2), y: H-22-((m.total-minV)/(maxV-minV))*(H-44), m }));
+
+      const isSingle = mkFilter !== 'ALL';
+      const metaF = isSingle ? MOCK_CATS[mkFilter] : null;
+      const plotVals = mks.map(m => isSingle ? m.total : Number(((m.total / m.max) * 100).toFixed(1)));
+      const avg = (plotVals.reduce((a,b)=>a+b,0) / plotVals.length).toFixed(1);
+      const best = Math.max(...plotVals);
+      document.getElementById('mkAvg').textContent = isSingle
+        ? `Avg: ${avg} / ${metaF.max} · Best: ${best} / ${metaF.max}`
+        : `Avg: ${avg}% · Best: ${best}%`;
+
+      const W = 380, H = 138, pad = 28;
+      const minV = Math.min(...plotVals, 0);
+      const maxV = isSingle ? Math.max(...plotVals, metaF.max * 0.25, 40) : Math.max(...plotVals, 100);
+      const span = Math.max(10, maxV - minV);
+      const pts = mks.map((m, i) => ({
+        x: mks.length === 1 ? W/2 : pad + (i / (mks.length - 1)) * (W - pad*2),
+        y: H - 24 - ((plotVals[i] - minV) / span) * (H - 48),
+        val: plotVals[i],
+        m
+      }));
       const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      document.getElementById('mkChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:440px; display:block;">
-        ${pts.length>1?`<polyline fill="none" stroke="var(--primary,#2563eb)" stroke-width="2.5" points="${poly}" />`:''}
-        ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="var(--primary,#2563eb)" />
-          <text x="${p.x.toFixed(1)}" y="${(p.y-8).toFixed(1)}" text-anchor="middle" fill="var(--foreground,#0f172a)" font-size="12" font-weight="700">${p.m.total}</text>
-          <text x="${p.x.toFixed(1)}" y="${H-5}" text-anchor="middle" fill="var(--muted-foreground,#64748b)" font-size="12">${esc(p.m.date.slice(5))}</text>`).join('')}
-      </svg>`;
-      document.getElementById('mkList').innerHTML = mks.slice().reverse().map(m => `<div class="card col" style="gap:4px;">
-        <div class="row between">
-          <strong>${esc(m.name)} <span class="muted" style="font-weight:400;">· ${esc(m.date)}</span></strong>
-          <div class="row">
-            <span class="pill tnum">${m.total}</span>
-            <button class="btn-sm btn-danger" style="min-height:28px; padding:2px 8px;" onclick="delMock('${m.id}')">✕</button>
+      const lineCol = isSingle ? metaF.color : 'var(--primary,#2563eb)';
+      document.getElementById('mkChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:460px; display:block;">
+        ${pts.length > 1 ? `<polyline fill="none" stroke="${lineCol}" stroke-width="2.5" points="${poly}" />` : ''}
+        ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.8" fill="${MOCK_CATS[p.m.cat].color}" />
+          <text x="${p.x.toFixed(1)}" y="${(p.y-9).toFixed(1)}" text-anchor="middle" fill="var(--foreground,#0f172a)" font-size="12" font-weight="700">${isSingle ? p.val : p.val + '%'}</text>
+          <text x="${p.x.toFixed(1)}" y="${H-6}" text-anchor="middle" fill="var(--muted-foreground,#64748b)" font-size="12">${esc(p.m.date.slice(5))}</text>`).join('')}
+      </svg>
+      ${!isSingle ? `<div class="row fwrap muted" style="gap:10px; margin-top:4px; font-size:12px;">
+        <span>● <span style="color:var(--chart-1,#2563eb);">Indore (%)</span></span>
+        <span>● <span style="color:var(--chart-2,#0891b2);">Rohtak (%)</span></span>
+        <span>● <span style="color:var(--chart-3,#d97706);">JIPMAT (%)</span></span>
+      </div>` : ''}`;
+
+      document.getElementById('mkList').innerHTML = mks.slice().reverse().map(m => {
+        const cm = MOCK_CATS[m.cat];
+        const pct = ((m.total / m.max) * 100).toFixed(1);
+        return `<div class="card col" style="gap:5px;">
+          <div class="row between fwrap" style="gap:6px;">
+            <div class="row fwrap" style="gap:6px;">
+              <strong>${esc(m.name)}</strong>
+              <span class="pill" style="border-color:${cm.color}; color:${cm.color}; background:transparent;">${cm.name}</span>
+              <span class="muted">${esc(m.date)}</span>
+            </div>
+            <div class="row">
+              <span class="pill tnum"><strong>${m.total}</strong> / ${m.max} (${pct}%)</span>
+              <button class="btn-sm btn-danger" style="min-height:28px; padding:2px 8px;" onclick="delMock('${m.id}')">✕</button>
+            </div>
           </div>
-        </div>
-        <div class="muted tnum">SA: ${m.sa} · MCQ: ${m.mcq} · VA: ${m.va}</div>
-        ${m.note ? `<div style="font-size:12px;">${esc(m.note)}</div>` : ''}
-      </div>`).join('');
+          <div class="muted tnum">${cm.labels[0]}: <strong>${m.s1}</strong> · ${cm.labels[1]}: <strong>${m.s2}</strong> · ${cm.labels[2]}: <strong>${m.s3}</strong></div>
+          ${m.note ? `<div style="font-size:12px;">${esc(m.note)}</div>` : ''}
+        </div>`;
+      }).join('');
     }
 
     function renderCalendar() {
@@ -1275,14 +1408,24 @@
     });
     document.getElementById('qtInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnQtAdd').click(); });
 
+    document.querySelectorAll('#mkCatBtns button').forEach(b => b.addEventListener('click', () => setMockCat(b.dataset.mc)));
+    document.querySelectorAll('#mkFilters .fbtn').forEach(b => b.addEventListener('click', () => setMockFilter(b.dataset.mf)));
+    ['mkS1','mkS2','mkS3'].forEach(id => document.getElementById(id).addEventListener('input', updateMockLiveTotal));
+
     document.getElementById('btnMkAdd').addEventListener('click', () => {
       const name = document.getElementById('mkName').value.trim(); if (!name) { toast('Enter mock name'); return; }
+      const meta = MOCK_CATS[mkCat];
       const date = document.getElementById('mkDate').value || TODAY_ISO;
-      const sa = Number(document.getElementById('mkSA').value)||0, mcq = Number(document.getElementById('mkMCQ').value)||0, va = Number(document.getElementById('mkVA').value)||0;
+      const s1 = Number(document.getElementById('mkS1').value) || 0;
+      const s2 = Number(document.getElementById('mkS2').value) || 0;
+      const s3 = Number(document.getElementById('mkS3').value) || 0;
+      const total = s1 + s2 + s3;
+      if (total > meta.max) { toast(`Total (${total}) exceeds ${meta.name} max (${meta.max})`); return; }
       const note = document.getElementById('mkNote').value.trim();
-      state.mocks.push({ id:'m_'+Date.now(), name, date, sa, mcq, va, total:sa+mcq+va, note });
-      ['mkName','mkSA','mkMCQ','mkVA','mkNote'].forEach(id => document.getElementById(id).value = '');
-      save(); renderMocks(); toast('Mock saved');
+      state.mocks.push({ id:'m_'+Date.now(), cat:mkCat, name, date, s1, s2, s3, total, max:meta.max, note });
+      ['mkName','mkS1','mkS2','mkS3','mkNote'].forEach(id => document.getElementById(id).value = '');
+      updateMockLiveTotal();
+      save(); renderMocks(); toast(`${meta.short} mock saved (${total}/${meta.max})`);
     });
 
     ['calSearch','calPhase','calTag'].forEach(id => document.getElementById(id).addEventListener(id==='calSearch'?'input':'change', () => { calLimit = 25; renderCalendar(); }));
