@@ -247,6 +247,13 @@
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-home" class="panel col" style="gap:14px;">
+      <div class="row between fwrap">
+        <div class="row fwrap" style="gap:6px;">
+          <button id="ovScopeAll" class="btn-primary btn-sm">All Tasks (~7,811 Qs)</button>
+          <button id="ovScopeSheets" class="btn-sm">Sheets &amp; DPMs (746 Qs)</button>
+        </div>
+        <span class="muted tnum" id="ovBreakdownNote">Sheets 746 · Essential ~3,690 · Empower 3,375</span>
+      </div>
       <!-- 3 Clean KPI Cards -->
       <div class="grid g-3">
         <div class="card">
@@ -286,7 +293,7 @@
               <span class="muted">Days</span>
               <strong id="paceDaysLbl" class="tnum">8 days</strong>
             </div>
-            <input id="paceSlider" type="range" min="3" max="21" value="8" />
+            <input id="paceSlider" type="range" min="3" max="121" value="8" />
           </div>
           <div class="soft row between">
             <div>
@@ -361,7 +368,7 @@
           </div>
         </div>
         <div class="muted" style="font-size:12px;">
-          <strong>*</strong> = suggested date (not listed explicitly in the Dropper PDF). Essential LR book photo wasn’t uploaded yet—drop it anytime to add LR SDs here too.
+          <strong>Essential:</strong> ~30 Qs per SD (123 SDs ≈ 3,690 Qs) · <strong>Empower:</strong> 25 Qs exact per Skill Drill (135 SDs = 3,375 Qs). <strong>*</strong> = suggested date (not in PDF). Essential LR photo not uploaded yet.
         </div>
       </div>
       <div id="booksBody" class="col" style="gap:12px;"></div>
@@ -619,6 +626,9 @@
         sprintDone: {},
         essDone: {},
         empDone: {},
+        essQs: {},
+        empQs: {},
+        ovScope: 'ALL',
         quickTasks: [],
         mocks: [],
         paceDays: 8,
@@ -665,35 +675,82 @@
       clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.add('hidden'), 2000);
     }
 
+    function isEmpSD(lbl) {
+      return lbl.startsWith('SD ') || lbl === 'Skill Drill';
+    }
+    function getEssQ(key) {
+      if (state.essQs && typeof state.essQs[key] === 'number') return state.essQs[key];
+      return (state.essDone && state.essDone[key]) ? 30 : 0;
+    }
+    function getEmpQ(chKey, lbl) {
+      if (!isEmpSD(lbl)) return 0;
+      if (state.empQs && typeof state.empQs[chKey] === 'number') return state.empQs[chKey];
+      return (state.empDone && state.empDone[chKey]) ? 25 : 0;
+    }
+
     function calcStats() {
-      let total = 0, solved = 0, doneSheets = 0, backlog = 0, today = 0, artD = 0, artT = 0, vocD = 0, vocT = 0;
-      const secs = {
-        QA: { label:'QA (Quantitative Aptitude)', s:0, t:0, cls:'fill-qa' },
-        VARC: { label:'VARC (Reading Comprehension)', s:0, t:0, cls:'fill-va' },
-        LRDI: { label:'LRDI (Reasoning & DI)', s:0, t:0, cls:'fill-lr' }
+      let shTotal = 0, shSolved = 0, doneSheets = 0, backlog = 0, today = 0, artD = 0, artT = 0, vocD = 0, vocT = 0;
+      const shSecs = {
+        QA: { s:0, t:0 }, VARC: { s:0, t:0 }, LRDI: { s:0, t:0 }
       };
       for (const s of state.sheets) {
-        total += s.total; solved += s.solved;
+        shTotal += s.total; shSolved += s.solved;
         const rem = Math.max(0, s.total - s.solved);
         if (rem === 0) doneSheets++;
         const b = bucket(s.due);
         if (b === 'BACKLOG') backlog += rem;
         else if (b === 'TODAY') today += rem;
         if (s.parts) {
-          secs.QA.t += s.parts.qaTotal; secs.QA.s += s.parts.qaDone;
-          secs.VARC.t += s.parts.rcTotal; secs.VARC.s += s.parts.rcDone;
-          secs.LRDI.t += s.parts.lrTotal; secs.LRDI.s += s.parts.lrDone;
+          shSecs.QA.t += s.parts.qaTotal; shSecs.QA.s += s.parts.qaDone;
+          shSecs.VARC.t += s.parts.rcTotal; shSecs.VARC.s += s.parts.rcDone;
+          shSecs.LRDI.t += s.parts.lrTotal; shSecs.LRDI.s += s.parts.lrDone;
           artT += s.parts.artTotal; artD += s.parts.artDone;
           vocT += s.parts.vocTotal; vocD += s.parts.vocDone;
-        } else if (secs[s.section]) {
-          secs[s.section].t += s.total; secs[s.section].s += s.solved;
+        } else if (shSecs[s.section]) {
+          shSecs[s.section].t += s.total; shSecs[s.section].s += s.solved;
         } else {
-          secs.QA.t += s.total; secs.QA.s += s.solved;
+          shSecs.QA.t += s.total; shSecs.QA.s += s.solved;
         }
+      }
+      // Essential (~30 Qs/SD) & Empower (25 Qs/Skill Drill)
+      let essQTot = 0, essQSol = 0, essDoneCnt = 0, essQAT = 0, essQAS = 0, essVAT = 0, essVAS = 0;
+      if (typeof BOOKS_DATA !== 'undefined') {
+        BOOKS_DATA.essQA.forEach(r => { const q = getEssQ('QA_' + r[0]); essQTot += 30; essQSol += q; essQAT += 30; essQAS += q; if (q >= 30) essDoneCnt++; });
+        BOOKS_DATA.essVA.forEach(r => { const q = getEssQ('VA_' + r[0]); essQTot += 30; essQSol += q; essVAT += 30; essVAS += q; if (q >= 30) essDoneCnt++; });
+      }
+      let empQTot = 0, empQSol = 0, empSDTot = 0, empSDDone = 0, empQAT = 0, empQAS = 0, empVAT = 0, empVAS = 0;
+      if (typeof BOOKS_DATA !== 'undefined') {
+        BOOKS_DATA.empower.forEach(bk => {
+          const isQA = bk[1] === 'QA';
+          bk[4].forEach(ch => {
+            ch[6].forEach((lbl, idx) => {
+              if (!isEmpSD(lbl)) return;
+              const q = getEmpQ(`${ch[0]}_${idx}`, lbl);
+              empSDTot++; empQTot += 25; empQSol += q;
+              if (q >= 25) empSDDone++;
+              if (isQA) { empQAT += 25; empQAS += q; } else { empVAT += 25; empVAS += q; }
+            });
+          });
+        });
       }
       let pTot = 0, pDone = 0;
       PLANNER_RAW.forEach((d, di) => d[3].forEach((_, ti) => { pTot++; if (state.planDone[`${di}_${ti}`]) pDone++; }));
-      return { total, solved, left: Math.max(0, total - solved), doneSheets, backlog, today, artD, artT, vocD, vocT, secs, pTot, pDone };
+
+      const scopeAll = (state.ovScope || 'ALL') === 'ALL';
+      const total = scopeAll ? (shTotal + essQTot + empQTot) : shTotal;
+      const solved = scopeAll ? (shSolved + essQSol + empQSol) : shSolved;
+      const secs = {
+        QA: { label:'QA (Quantitative Aptitude)', s: shSecs.QA.s + (scopeAll ? essQAS + empQAS : 0), t: shSecs.QA.t + (scopeAll ? essQAT + empQAT : 0), cls:'fill-qa' },
+        VARC: { label:'VARC (Verbal & RC)', s: shSecs.VARC.s + (scopeAll ? essVAS + empVAS : 0), t: shSecs.VARC.t + (scopeAll ? essVAT + empVAT : 0), cls:'fill-va' },
+        LRDI: { label:'LRDI (Reasoning & DI)', s: shSecs.LRDI.s, t: shSecs.LRDI.t, cls:'fill-lr' }
+      };
+      return {
+        scopeAll, total, solved, left: Math.max(0, total - solved),
+        shTotal, shSolved, shLeft: Math.max(0, shTotal - shSolved),
+        essQTot, essQSol, essLeft: Math.max(0, essQTot - essQSol), essDoneCnt,
+        empQTot, empQSol, empLeft: Math.max(0, empQTot - empQSol), empSDTot, empSDDone,
+        doneSheets, backlog, today, artD, artT, vocD, vocT, secs, pTot, pDone
+      };
     }
 
     function renderAll() {
@@ -701,14 +758,19 @@
       const examDays = Math.ceil((EXAM_DATE - new Date('2026-12-24T00:00:00')) / 86400000);
       const pct = st.total ? (st.solved / st.total) * 100 : 0;
 
+      document.getElementById('ovScopeAll').className = st.scopeAll ? 'btn-primary btn-sm' : 'btn-sm';
+      document.getElementById('ovScopeSheets').className = !st.scopeAll ? 'btn-primary btn-sm' : 'btn-sm';
+      document.getElementById('ovBreakdownNote').textContent = `Sheets ${st.shTotal} · Essential ~${st.essQTot} · Empower ${st.empQTot}`;
       document.getElementById('examBadge').textContent = `${examDays} days left`;
       document.getElementById('navSheetCount').textContent = state.sheets.length;
-      document.getElementById('kpiSolved').textContent = st.solved;
-      document.getElementById('kpiTotal').textContent = st.total;
+      document.getElementById('kpiSolved').textContent = st.solved.toLocaleString();
+      document.getElementById('kpiTotal').textContent = st.total.toLocaleString();
       document.getElementById('kpiBar').style.width = `${pct.toFixed(1)}%`;
-      document.getElementById('kpiLeft').textContent = st.left;
-      document.getElementById('kpiSplit').textContent = `Backlog ${st.backlog} · Today ${st.today}`;
-      document.getElementById('kpiPct').textContent = `${pct.toFixed(0)}%`;
+      document.getElementById('kpiLeft').textContent = st.left.toLocaleString();
+      document.getElementById('kpiSplit').textContent = st.scopeAll
+        ? `Sheets ${st.shLeft} · Ess ~${st.essLeft} · Emp ${st.empLeft}`
+        : `Backlog ${st.backlog} · Today ${st.today}`;
+      document.getElementById('kpiPct').textContent = `${pct.toFixed(1)}%`;
       document.getElementById('kpiPlanStat').textContent = `${st.pDone}/${st.pTot} tasks · ${st.doneSheets}/${state.sheets.length} sheets`;
       document.getElementById('dpmExtras').textContent = `DPM reading: ${st.artD}/${st.artT} articles · ${st.vocD}/${st.vocT} vocab & idioms`;
 
@@ -717,7 +779,7 @@
         return `<div>
           <div class="row between fwrap" style="font-size:12px; margin-bottom:4px;">
             <span style="font-weight:600;">${x.label}</span>
-            <span class="muted tnum">${x.s}/${x.t} (${x.t - x.s} left)</span>
+            <span class="muted tnum">${x.s.toLocaleString()}/${x.t.toLocaleString()} (${(x.t - x.s).toLocaleString()} left)</span>
           </div>
           <div class="track"><div class="fill ${x.cls}" style="width:${p.toFixed(1)}%"></div></div>
         </div>`;
@@ -726,7 +788,7 @@
       const pd = Number(state.paceDays) || 8;
       document.getElementById('paceSlider').value = pd;
       document.getElementById('paceDaysLbl').textContent = `${pd} days`;
-      document.getElementById('pacePerDay').textContent = st.left === 0 ? 0 : Math.ceil(st.left / pd);
+      document.getElementById('pacePerDay').textContent = st.left === 0 ? 0 : Math.ceil(st.left / pd).toLocaleString();
 
       const next = state.sheets.filter(s => s.solved < s.total).sort((a,b) => a.due.localeCompare(b.due)).slice(0, 3);
       document.getElementById('nextList').innerHTML = !next.length
@@ -1163,25 +1225,35 @@
       if (!items.length) return '';
       const sdLine = items.map(x => `SD-${x[0]} ${x[2]} (p.${x[3]})`).join(' · ');
       const empSet = [...new Set(items.map(x => x[5]).filter(Boolean))];
-      return `<div class="muted" style="margin-top:4px; line-height:1.4; padding-top:4px; border-top:1px dashed var(--border,#cbd5e1);">
-        <div><strong>Essential:</strong> ${esc(sdLine)}</div>
-        ${empSet.length ? `<div><strong>Empower (simultaneously):</strong> ${esc(empSet.join(', '))}</div>` : ''}
+      const essQs = items.length * 30;
+      return `<div class="muted" style="margin-top:4px; line-height:1.45; padding-top:4px; border-top:1px dashed var(--border,#cbd5e1);">
+        <div><strong>Solve Essential (~${essQs} Qs · ${items.length}×30):</strong> ${esc(sdLine)}</div>
+        ${empSet.length ? `<div><strong>Solve Empower (25 Qs/SD):</strong> ${esc(empSet.join(', '))}</div>` : ''}
       </div>`;
     }
 
     function calcBookStats() {
-      const essDone = Object.values(state.essDone || {}).filter(Boolean).length;
-      const essTot = BOOKS_DATA.essQA.length + BOOKS_DATA.essVA.length;
-      let empChDone = 0, empChTot = 0, empExDone = 0, empExTot = 0;
+      let essDone = 0, essQSol = 0, essQTot = (BOOKS_DATA.essQA.length + BOOKS_DATA.essVA.length) * 30;
+      BOOKS_DATA.essQA.forEach(r => { const q = getEssQ('QA_' + r[0]); essQSol += q; if (q >= 30) essDone++; });
+      BOOKS_DATA.essVA.forEach(r => { const q = getEssQ('VA_' + r[0]); essQSol += q; if (q >= 30) essDone++; });
+      let empChDone = 0, empChTot = 0, empSDDone = 0, empSDTot = 0, empQSol = 0, empQTot = 0;
       BOOKS_DATA.empower.forEach(bk => {
         bk[4].forEach(ch => {
           empChTot++;
-          let cd = 0;
-          ch[6].forEach((_, idx) => { empExTot++; if ((state.empDone || {})[`${ch[0]}_${idx}`]) { empExDone++; cd++; } });
-          if (cd === ch[6].length) empChDone++;
+          let sdAll = true, hasSD = false;
+          ch[6].forEach((lbl, idx) => {
+            if (isEmpSD(lbl)) {
+              hasSD = true; empSDTot++; empQTot += 25;
+              const q = getEmpQ(`${ch[0]}_${idx}`, lbl);
+              empQSol += q;
+              if (q >= 25) empSDDone++; else sdAll = false;
+            }
+          });
+          if (hasSD && sdAll) empChDone++;
+          else if (!hasSD && ch[6].every((_, idx) => !!(state.empDone || {})[`${ch[0]}_${idx}`])) empChDone++;
         });
       });
-      return { essDone, essTot, empChDone, empChTot, empExDone, empExTot };
+      return { essDone, essTot: BOOKS_DATA.essQA.length + BOOKS_DATA.essVA.length, essQSol, essQTot, empChDone, empChTot, empSDDone, empSDTot, empQSol, empQTot };
     }
 
     function renderBooks() {
@@ -1193,20 +1265,19 @@
       document.querySelectorAll('#bookFilters .fbtn').forEach(b => b.classList.toggle('active', b.dataset.bf === bf));
 
       const bs = calcBookStats();
-      const statStr = `Essential: ${bs.essDone}/${bs.essTot} SDs · Empower: ${bs.empChDone}/${bs.empChTot} chs (${bs.empExDone}/${bs.empExTot} drills)`;
-      document.getElementById('booksStatLbl').textContent = statStr;
+      document.getElementById('booksStatLbl').textContent = `Essential: ${bs.essQSol.toLocaleString()}/${bs.essQTot.toLocaleString()} Qs (${bs.essDone}/${bs.essTot} SDs) · Empower: ${bs.empQSol.toLocaleString()}/${bs.empQTot.toLocaleString()} Qs (${bs.empSDDone}/${bs.empSDTot} SDs)`;
       const ovEl = document.getElementById('ovBooksStat');
-      if (ovEl) ovEl.textContent = `Books: Essential ${bs.essDone}/${bs.essTot} SDs · Empower ${bs.empChDone}/${bs.empChTot} chs`;
+      if (ovEl) ovEl.textContent = `Books: Essential ${bs.essQSol.toLocaleString()}/~${bs.essQTot.toLocaleString()} Qs · Empower ${bs.empQSol.toLocaleString()}/${bs.empQTot.toLocaleString()} Qs`;
 
       const body = document.getElementById('booksBody');
       if (sub === 'ess') {
         const groups = [];
-        if (bf !== 'VA') groups.push({ subj:'QA', label:'Essential · QA (SD 1–77)', rows: BOOKS_DATA.essQA });
-        if (bf !== 'QA') groups.push({ subj:'VA', label:'Essential · VA (SD 1–46)', rows: BOOKS_DATA.essVA });
+        if (bf !== 'VA') groups.push({ subj:'QA', label:'Essential · QA (77 SDs × ~30 ≈ 2,310 Qs)', rows: BOOKS_DATA.essQA });
+        if (bf !== 'QA') groups.push({ subj:'VA', label:'Essential · VA (46 SDs × ~30 ≈ 1,380 Qs)', rows: BOOKS_DATA.essVA });
         const html = groups.map(g => {
           const filtered = g.rows.filter(r => {
-            const key = `${g.subj}_${r[0]}`;
-            const done = !!(state.essDone || {})[key];
+            const solved = getEssQ(`${g.subj}_${r[0]}`);
+            const done = solved >= 30;
             if (bf === 'PENDING' && done) return false;
             if (bf === 'DONE' && !done) return false;
             if (q) {
@@ -1216,32 +1287,43 @@
             return true;
           });
           if (!filtered.length) return '';
-          const gd = g.rows.filter(r => !!(state.essDone || {})[`${g.subj}_${r[0]}`]).length;
-          // Group by module
+          const gSol = g.rows.reduce((a, r) => a + getEssQ(`${g.subj}_${r[0]}`), 0);
+          const gTot = g.rows.length * 30;
           const byMod = {};
           filtered.forEach(r => (byMod[r[1]] = byMod[r[1]] || []).push(r));
           return `<div class="card col" style="gap:10px;">
             <div class="row between fwrap">
               <h2>${g.label}</h2>
-              <span class="pill tnum">${gd}/${g.rows.length} done</span>
+              <span class="pill tnum">${gSol.toLocaleString()}/${gTot.toLocaleString()} Qs</span>
             </div>
             ${Object.keys(byMod).sort((a,b)=>a-b).map(mod => `
-              <div class="col" style="gap:5px;">
+              <div class="col" style="gap:6px;">
                 <div class="muted" style="font-weight:700; padding-top:4px;">Module ${mod}</div>
                 ${byMod[mod].map(r => {
                   const k = `${g.subj}_${r[0]}`;
-                  const done = !!(state.essDone || {})[k];
+                  const solved = getEssQ(k);
+                  const done = solved >= 30;
                   const dtTxt = r[4].length ? r[4].join(' / ') : '—';
-                  return `<label class="check-row" style="align-items:center;">
-                    <input type="checkbox" ${done?'checked':''} onchange="toggleEss('${k}')" />
-                    <div style="flex:1; min-width:0;">
-                      <div class="row fwrap" style="gap:6px;">
-                        <strong class="${done?'strike':''}">SD-${String(r[0]).padStart(2,'0')}: ${esc(r[2])}</strong>
-                        <span class="muted">p.${r[3]}</span>
+                  return `<div class="soft col" style="gap:6px; padding:9px 11px;">
+                    <div class="row between fwrap" style="align-items:flex-start;">
+                      <label class="row" style="flex:1; min-width:180px; cursor:pointer; align-items:flex-start;">
+                        <input type="checkbox" ${done?'checked':''} onchange="setEssQ('${k}', ${done?0:30})" style="width:17px; height:17px; margin-top:2px; accent-color:var(--primary,#2563eb);" />
+                        <div style="min-width:0;">
+                          <div class="row fwrap" style="gap:6px;">
+                            <strong class="${done?'strike':''}" style="font-size:12px;">SD-${String(r[0]).padStart(2,'0')}: ${esc(r[2])}</strong>
+                            <span class="muted">p.${r[3]}</span>
+                          </div>
+                          <div class="muted">Plan: ${esc(dtTxt)} · Empower: <strong>${esc(r[5])}</strong></div>
+                        </div>
+                      </label>
+                      <div class="row tnum" style="gap:4px;">
+                        <button class="btn-sm" style="min-height:28px; padding:0 7px;" onclick="setEssQ('${k}', ${solved - 5})">-5</button>
+                        <input type="number" min="0" max="30" value="${solved}" onchange="setEssQ('${k}', this.value)" style="width:44px; min-height:28px; text-align:center; padding:2px;" />
+                        <span class="muted">/30</span>
+                        <button class="btn-sm" style="min-height:28px; padding:0 7px;" onclick="setEssQ('${k}', ${solved + 5})">+5</button>
                       </div>
-                      <div class="muted">Plan: ${esc(dtTxt)} · Empower: <strong>${esc(r[5])}</strong></div>
                     </div>
-                  </label>`;
+                  </div>`;
                 }).join('')}
               </div>`).join('')}
           </div>`;
@@ -1251,9 +1333,11 @@
         const html = BOOKS_DATA.empower.map(bk => {
           const [bid, subj, shortN, fullN, chs] = bk;
           if ((bf === 'QA' || bf === 'VA') && subj !== bf) return '';
+          let bSol = 0, bTot = 0, bSDs = 0;
+          chs.forEach(ch => ch[6].forEach((lbl, idx) => { if (isEmpSD(lbl)) { bSDs++; bTot += 25; bSol += getEmpQ(`${ch[0]}_${idx}`, lbl); } }));
           const matchedCh = chs.filter(ch => {
-            const cd = ch[6].filter((_, idx) => !!(state.empDone || {})[`${ch[0]}_${idx}`]).length;
-            const allDone = cd === ch[6].length;
+            const sdIdxs = ch[6].map((l,i) => isEmpSD(l)?i:-1).filter(i => i >= 0);
+            const allDone = sdIdxs.length ? sdIdxs.every(i => getEmpQ(`${ch[0]}_${i}`, ch[6][i]) >= 25) : ch[6].every((_,i) => !!(state.empDone||{})[`${ch[0]}_${i}`]);
             if (bf === 'PENDING' && allDone) return false;
             if (bf === 'DONE' && !allDone) return false;
             if (q) {
@@ -1263,43 +1347,59 @@
             return true;
           });
           if (!matchedCh.length) return '';
-          const bookDone = chs.filter(ch => ch[6].every((_, idx) => !!(state.empDone || {})[`${ch[0]}_${idx}`])).length;
           return `<div class="card col" style="gap:10px;">
             <div class="row between fwrap">
               <div>
                 <h2>${esc(fullN)}</h2>
-                <div class="muted">${subj} · ${chs.length} chapters</div>
+                <div class="muted">${subj} · ${chs.length} chapters · ${bSDs} Skill Drills × 25 Qs</div>
               </div>
-              <span class="pill tnum">${bookDone}/${chs.length} chs done</span>
+              <span class="pill tnum">${bSol.toLocaleString()}/${bTot.toLocaleString()} Qs</span>
             </div>
             <div class="grid g-2">
               ${matchedCh.map(ch => {
                 const [cid, cnum, ctitle, cpages, csds, cdate, citems] = ch;
-                const cd = citems.filter((_, idx) => !!(state.empDone || {})[`${cid}_${idx}`]).length;
-                const allDone = cd === citems.length;
+                let chSol = 0, chTot = 0, chSDs = 0;
+                citems.forEach((lbl, idx) => { if (isEmpSD(lbl)) { chSDs++; chTot += 25; chSol += getEmpQ(`${cid}_${idx}`, lbl); } });
+                const allDone = chTot > 0 ? chSol >= chTot : citems.every((_,idx) => !!(state.empDone||{})[`${cid}_${idx}`]);
                 const isExp = !!expandedEmp[cid];
+                const pct = chTot ? (chSol / chTot) * 100 : (allDone ? 100 : 0);
                 return `<div class="soft col" style="gap:8px;">
-                  <div class="row between" style="align-items:flex-start;">
-                    <div style="min-width:0;">
-                      <div class="row fwrap" style="gap:6px;">
-                        <strong>${cnum}: ${esc(ctitle)}</strong>
-                        <span class="pill ${allDone?'pill-done':''} tnum">${cd}/${citems.length}</span>
-                      </div>
-                      <div class="muted" style="margin-top:2px;">${cpages} · Plan: ${esc(cdate)}</div>
-                      <div class="muted">With Essential: <strong>${esc(csds)}</strong></div>
+                  <div>
+                    <div class="row between fwrap" style="gap:6px;">
+                      <strong style="font-size:13px;">${cnum}: ${esc(ctitle)}</strong>
+                      <span class="pill ${allDone?'pill-done':''} tnum">${chTot ? `${chSol}/${chTot} Qs` : (allDone?'Done':'Reading')}</span>
                     </div>
+                    <div class="muted" style="margin-top:2px;">${cpages} · Plan: ${esc(cdate)}${chSDs ? ` · ${chSDs} SD × 25` : ''}</div>
+                    <div class="muted">With Essential: <strong>${esc(csds)}</strong></div>
                   </div>
+                  ${chTot ? `<div class="track"><div class="fill ${allDone?'fill-ok':''}" style="width:${pct.toFixed(1)}%"></div></div>` : ''}
                   <div class="row fwrap" style="gap:6px;">
-                    <button class="btn-sm" style="flex:1;" onclick="toggleEmpExp('${cid}')">${isExp?'Hide':'Check'} Drills (${cd}/${citems.length})</button>
-                    <button class="${allDone?'btn-sm':'btn-primary btn-sm'}" onclick="toggleEmpChap('${cid}',${citems.length})">${allDone?'Undo':'Done All'}</button>
+                    <button class="btn-sm" style="flex:1;" onclick="toggleEmpExp('${cid}')">${isExp?'Hide':'Open'} Drills (${citems.length})</button>
+                    <button class="${allDone?'btn-sm':'btn-primary btn-sm'}" onclick="toggleEmpChap('${cid}',${chTot})">${allDone?'Undo':'Done All'}</button>
                   </div>
-                  ${isExp ? `<div class="col" style="gap:4px;">
+                  ${isExp ? `<div class="col" style="gap:5px;">
                     ${citems.map((lbl, idx) => {
                       const ek = `${cid}_${idx}`;
+                      const sd = isEmpSD(lbl);
+                      if (sd) {
+                        const qv = getEmpQ(ek, lbl);
+                        const ck = qv >= 25;
+                        return `<div class="row between fwrap" style="padding:6px 8px; border-radius:8px; background:var(--card,#fff); border:1px solid var(--border,#e2e8f0); font-size:12px;">
+                          <label class="row" style="cursor:pointer; flex:1; min-width:110px;">
+                            <input type="checkbox" ${ck?'checked':''} onchange="setEmpQ('${ek}', ${ck?0:25})" style="width:16px; height:16px; accent-color:var(--primary,#2563eb);" />
+                            <span class="${ck?'strike':''}"><strong>${esc(lbl)}</strong></span>
+                          </label>
+                          <div class="row tnum" style="gap:4px;">
+                            <button class="btn-sm" style="min-height:26px; padding:0 6px;" onclick="setEmpQ('${ek}', ${qv-5})">-5</button>
+                            <span style="min-width:38px; text-align:center;">${qv}/25</span>
+                            <button class="btn-sm" style="min-height:26px; padding:0 6px;" onclick="setEmpQ('${ek}', ${qv+5})">+5</button>
+                          </div>
+                        </div>`;
+                      }
                       const ck = !!(state.empDone || {})[ek];
-                      return `<label class="check-row" style="padding:6px 9px; background:var(--card,#ffffff);">
+                      return `<label class="check-row" style="padding:6px 8px; background:var(--card,#fff);">
                         <input type="checkbox" ${ck?'checked':''} onchange="toggleEmpItem('${ek}')" />
-                        <span class="${ck?'strike':''}">${esc(lbl)}</span>
+                        <span class="${ck?'strike':''}">${esc(lbl)} <span class="muted">(${lbl==='PYQs'?'PYQs':'study'})</span></span>
                       </label>`;
                     }).join('')}
                   </div>` : ''}
@@ -1312,16 +1412,37 @@
       }
     }
 
-    function toggleEss(k) { state.essDone = state.essDone || {}; state.essDone[k] = !state.essDone[k]; save(); renderBooks(); }
+    function setEssQ(k, v) {
+      state.essQs = state.essQs || {}; state.essDone = state.essDone || {};
+      const c = Math.max(0, Math.min(30, parseInt(v, 10) || 0));
+      state.essQs[k] = c; state.essDone[k] = c >= 30;
+      save(); renderAll();
+    }
+    function setEmpQ(k, v) {
+      state.empQs = state.empQs || {}; state.empDone = state.empDone || {};
+      const c = Math.max(0, Math.min(25, parseInt(v, 10) || 0));
+      state.empQs[k] = c; state.empDone[k] = c >= 25;
+      save(); renderAll();
+    }
     function toggleEmpItem(k) { state.empDone = state.empDone || {}; state.empDone[k] = !state.empDone[k]; save(); renderBooks(); }
     function toggleEmpExp(id) { expandedEmp[id] = !expandedEmp[id]; renderBooks(); }
-    function toggleEmpChap(cid, len) {
-      state.empDone = state.empDone || {};
-      const all = Array.from({length:len}, (_,i)=>i).every(i => !!state.empDone[`${cid}_${i}`]);
-      for (let i = 0; i < len; i++) state.empDone[`${cid}_${i}`] = !all;
-      save(); renderBooks();
+    function toggleEmpChap(cid) {
+      let ch = null;
+      BOOKS_DATA.empower.forEach(bk => bk[4].forEach(c => { if (c[0] === cid) ch = c; }));
+      if (!ch) return;
+      state.empQs = state.empQs || {}; state.empDone = state.empDone || {};
+      const sdIdxs = ch[6].map((l,i) => isEmpSD(l)?i:-1).filter(i => i >= 0);
+      const allDone = sdIdxs.length ? sdIdxs.every(i => getEmpQ(`${cid}_${i}`, ch[6][i]) >= 25) : ch[6].every((_,i) => !!state.empDone[`${cid}_${i}`]);
+      ch[6].forEach((lbl, i) => {
+        const k = `${cid}_${i}`;
+        if (isEmpSD(lbl)) { state.empQs[k] = allDone ? 0 : 25; state.empDone[k] = !allDone; }
+        else { state.empDone[k] = !allDone; }
+      });
+      save(); renderAll();
     }
 
+    document.getElementById('ovScopeAll').addEventListener('click', () => { state.ovScope = 'ALL'; save(); renderAll(); });
+    document.getElementById('ovScopeSheets').addEventListener('click', () => { state.ovScope = 'SHEETS'; save(); renderAll(); });
     document.getElementById('bSubEss').addEventListener('click', () => { state.bookSub = 'ess'; save(); renderBooks(); });
     document.getElementById('bSubEmp').addEventListener('click', () => { state.bookSub = 'emp'; save(); renderBooks(); });
     document.querySelectorAll('#bookFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.bookFilter = b.dataset.bf; save(); renderBooks(); }));
