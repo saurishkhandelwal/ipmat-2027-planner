@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e293b" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="IPMAT Planner" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%231e293b'/%3E%3Crect x='26' y='24' width='76' height='80' rx='12' fill='%23ffffff' opacity='0.1' stroke='%2360a5fa' stroke-width='6'/%3E%3Cpath d='M42 50h44M42 68h44M42 86h26' stroke='%2360a5fa' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <title>IPMAT 2027 Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--background, #f8fafc);
+      color: var(--foreground, #0f172a);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: 78px;
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .soft {
+      background: var(--content, #f1f5f9);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+    h1 { font-size: 18px; }
+    h2 { font-size: 15px; }
+    h3 { font-size: 14px; }
+    .muted { color: var(--muted-foreground, #64748b); font-size: 12px; }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .fwrap { flex-wrap: wrap; }
+    .col { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Grid */
+    .grid { display: grid; gap: 12px; }
+    .g-2 { grid-template-columns: 1fr; }
+    .g-3 { grid-template-columns: repeat(3, 1fr); }
+    @media (min-width: 640px) { .g-2 { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Buttons & Inputs */
+    button {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: inherit;
+      background: var(--content, #f1f5f9);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 9px;
+      min-height: 36px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: opacity 0.12s ease;
+    }
+    button:hover { opacity: 0.85; }
+    button:active { opacity: 0.72; }
+    .btn-primary {
+      background: var(--primary, #2563eb);
+      color: var(--primary-foreground, #ffffff);
+      border-color: transparent;
+    }
+    .btn-danger { color: var(--error, #dc2626); }
+    .btn-sm { min-height: 32px; padding: 4px 10px; }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      font: inherit;
+      font-size: 12px;
+      color: var(--foreground, #0f172a);
+      background: var(--background, #f8fafc);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 9px;
+      min-height: 36px;
+      padding: 6px 10px;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="range"] { width: 100%; accent-color: var(--primary, #2563eb); }
+
+    /* Bars */
+    .track { width: 100%; height: 8px; border-radius: 999px; background: var(--content, #e2e8f0); overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; background: var(--primary, #2563eb); transition: width 0.25s ease; }
+    .fill-ok { background: var(--success, #16a34a); }
+    .fill-qa { background: var(--chart-1, #2563eb); }
+    .fill-va { background: var(--chart-2, #0891b2); }
+    .fill-lr { background: var(--chart-3, #d97706); }
+
+    /* Pills */
+    .pill {
+      display: inline-flex; align-items: center;
+      font-size: 12px; font-weight: 600;
+      padding: 2px 9px; border-radius: 999px;
+      border: 1px solid var(--border, #e2e8f0);
+      background: var(--content, #f1f5f9);
+      white-space: nowrap;
+    }
+    .pill-backlog { color: var(--error, #dc2626); border-color: var(--error, #dc2626); background: transparent; }
+    .pill-today { color: var(--warning, #d97706); border-color: var(--warning, #d97706); background: transparent; }
+    .pill-up { color: var(--primary, #2563eb); border-color: var(--primary, #2563eb); background: transparent; }
+    .pill-done { color: var(--success, #16a34a); border-color: var(--success, #16a34a); background: transparent; }
+
+    /* Navigation */
+    .desk-nav {
+      display: none; gap: 6px; padding-top: 12px;
+      border-top: 1px solid var(--border, #e2e8f0);
+    }
+    .desk-nav button { flex: 1; }
+    .desk-nav button.active, .fbtn.active {
+      background: var(--primary, #2563eb);
+      color: var(--primary-foreground, #ffffff);
+      border-color: transparent;
+    }
+    .bot-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: flex; justify-content: space-around; gap: 2px;
+      background: var(--card, #ffffff);
+      border-top: 1px solid var(--border, #e2e8f0);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    .bot-nav button {
+      flex: 1; min-height: 48px; border: none; background: transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-size: 12px; color: var(--muted-foreground, #64748b); padding: 4px;
+    }
+    .bot-nav button.active {
+      color: var(--primary, #2563eb);
+      background: var(--content, #f1f5f9);
+    }
+    .bot-nav .ico { font-size: 16px; line-height: 1; }
+    @media (min-width: 760px) {
+      body { padding-bottom: 24px; }
+      .desk-nav { display: flex; }
+      .bot-nav { display: none; }
+    }
+
+    /* Rows */
+    .check-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 9px 11px; border-radius: 10px;
+      background: var(--content, #f1f5f9);
+      border: 1px solid var(--border, #e2e8f0);
+      font-size: 12px; cursor: pointer;
+    }
+    .check-row input[type="checkbox"] { width: 17px; height: 17px; margin-top: 1px; accent-color: var(--primary, #2563eb); flex-shrink: 0; }
+    .strike { text-decoration: line-through; color: var(--muted-foreground, #64748b); }
+    .kpi { font-size: 24px; font-weight: 700; margin-top: 2px; }
+    .tag {
+      font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+      border: 1px solid var(--border, #e2e8f0); background: var(--card, #ffffff); flex-shrink: 0;
+    }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 420px;
+      background: var(--card, #ffffff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 70;
+      background: var(--foreground, #0f172a); color: var(--background, #f8fafc);
+      padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      white-space: nowrap;
+    }
+    @media (min-width: 760px) { .toast { bottom: 20px; } }
+    .divider { height: 1px; background: var(--border, #e2e8f0); width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Clean Header -->
+    <header class="card col" style="gap:12px;">
+      <div class="row between fwrap">
+        <div>
+          <div class="row fwrap" style="gap:8px;">
+            <h1>IPMAT 2027 Planner</h1>
+            <span id="examBadge" class="pill pill-up tnum">121 days left</span>
+          </div>
+          <p class="muted" style="margin:3px 0 0;">Offline Study Tracker · Exam: Sat, 24 Apr 2027</p>
+        </div>
+        <div class="row fwrap">
+          <button id="btnTimerToggle" class="btn-sm">Timer</button>
+          <button id="btnBackupOpen" class="btn-sm">Backup</button>
+          <button id="btnAddOpen" class="btn-primary btn-sm">+ Add Sheet</button>
+        </div>
+      </div>
+
+      <nav class="desk-nav" role="tablist">
+        <button data-tab="home" class="active">Overview</button>
+        <button data-tab="sheets">Sheets (<span id="navSheetCount">13</span>)</button>
+        <button data-tab="plan">Catch-Up &amp; Mocks</button>
+        <button data-tab="calendar">Full Calendar (124d)</button>
+      </nav>
+    </header>
+
+    <!-- Simple Optional Study Timer -->
+    <div id="timerBox" class="card hidden col" style="gap:10px;">
+      <div class="row between fwrap">
+        <div class="row" style="gap:12px;">
+          <span class="tnum" id="timerDisplay" style="font-size:24px; font-weight:700;">50:00</span>
+          <span class="muted" id="timerLabel">QA / LR Test (50 min)</span>
+        </div>
+        <div class="row fwrap">
+          <button id="btnTimerStart" class="btn-primary btn-sm">Start</button>
+          <button id="btnTimerPause" class="hidden btn-sm">Pause</button>
+          <button id="btnTimerReset" class="btn-sm">Reset</button>
+        </div>
+      </div>
+      <div class="row fwrap">
+        <button class="tpreset btn-sm" data-min="25" data-lbl="Focus (25 min)">25m</button>
+        <button class="tpreset btn-sm" data-min="30" data-lbl="VA Test (30 min)">30m VA</button>
+        <button class="tpreset btn-sm active" data-min="50" data-lbl="QA / LR Test (50 min)">50m QA/LR</button>
+        <button class="tpreset btn-sm" data-min="90" data-lbl="Class / Rev (90 min)">90m Class</button>
+        <button class="tpreset btn-sm" data-min="120" data-lbl="Full Mock (120 min)">120m Mock</button>
+      </div>
+      <div class="track"><div id="timerFill" class="fill" style="width:100%"></div></div>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-home" class="panel col" style="gap:14px;">
+      <!-- 3 Clean KPI Cards -->
+      <div class="grid g-3">
+        <div class="card">
+          <div class="muted">Questions Solved</div>
+          <div class="kpi tnum"><span id="kpiSolved">0</span><span class="muted" style="font-size:13px;"> / <span id="kpiTotal">746</span></span></div>
+          <div class="track" style="margin-top:8px;"><div id="kpiBar" class="fill" style="width:0%"></div></div>
+        </div>
+        <div class="card">
+          <div class="muted">Questions Left</div>
+          <div class="kpi tnum" id="kpiLeft">746</div>
+          <div class="muted tnum" id="kpiSplit" style="margin-top:6px;">Backlog 463 · Today 102</div>
+        </div>
+        <div class="card">
+          <div class="muted">Done / Planner</div>
+          <div class="kpi tnum"><span id="kpiPct">0%</span></div>
+          <div class="muted tnum" id="kpiPlanStat" style="margin-top:6px;">0 / 566 tasks · 0 / 13 sheets</div>
+        </div>
+      </div>
+
+      <!-- Section Progress + Pacing -->
+      <div class="grid g-2">
+        <div class="card col">
+          <h2>Progress by Section</h2>
+          <div id="sectionBars" class="col" style="gap:12px;"></div>
+          <div class="muted tnum" id="dpmExtras" style="padding-top:6px; border-top:1px solid var(--border,#e2e8f0);">DPM reading: 0/20 articles · 0/96 vocab &amp; idioms</div>
+        </div>
+
+        <div class="card col" style="justify-content:space-between;">
+          <div class="col" style="gap:8px;">
+            <h2>Daily Pace</h2>
+            <p class="muted" style="margin:0;">Target days to finish all remaining questions:</p>
+            <div class="row between">
+              <span class="muted">Days</span>
+              <strong id="paceDaysLbl" class="tnum">8 days</strong>
+            </div>
+            <input id="paceSlider" type="range" min="3" max="21" value="8" />
+          </div>
+          <div class="soft row between">
+            <div>
+              <div class="muted">Questions per day</div>
+              <div style="font-size:18px; font-weight:700;" class="tnum"><span id="pacePerDay">94</span> Qs / day</div>
+            </div>
+            <button data-goto="plan" class="btn-sm">View Plan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next Up + Quick Tasks -->
+      <div class="grid g-2">
+        <div class="card col">
+          <div class="row between">
+            <h2>Next Up</h2>
+            <button data-goto="sheets" class="btn-sm">All Sheets</button>
+          </div>
+          <div id="nextList" class="col" style="gap:8px;"></div>
+          <div id="missingWrap" class="col" style="gap:6px; padding-top:8px; border-top:1px solid var(--border,#e2e8f0);"></div>
+        </div>
+
+        <div class="card col">
+          <h2>Quick Daily Tasks</h2>
+          <p class="muted" style="margin:0;">Add any 1-line task from Telegram without uploading files.</p>
+          <div class="row">
+            <input id="qtInput" type="text" placeholder="e.g. Revise Maths Sheet 5 formulas..." style="flex:1; min-width:0;" />
+            <button id="btnQtAdd" class="btn-primary">Add</button>
+          </div>
+          <div id="qtList" class="col" style="gap:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SHEETS -->
+    <section id="tab-sheets" class="panel hidden col" style="gap:12px;">
+      <div class="card row between fwrap">
+        <div class="row fwrap" id="sheetFilters" style="gap:6px;">
+          <button data-f="ALL" class="fbtn btn-sm active">All</button>
+          <button data-f="BACKLOG" class="fbtn btn-sm">Backlog</button>
+          <button data-f="TODAY" class="fbtn btn-sm">Today</button>
+          <button data-f="UPCOMING" class="fbtn btn-sm">Upcoming</button>
+          <button data-f="QA" class="fbtn btn-sm">QA</button>
+          <button data-f="VARC" class="fbtn btn-sm">VARC</button>
+          <button data-f="LRDI" class="fbtn btn-sm">LRDI</button>
+          <button data-f="DPM" class="fbtn btn-sm">DPMs</button>
+          <button data-f="PENDING" class="fbtn btn-sm">Unfinished</button>
+        </div>
+        <span id="sheetSum" class="muted tnum">13 items · 746 Qs</span>
+      </div>
+      <div id="sheetGrid" class="grid g-2"></div>
+    </section>
+
+    <!-- TAB 3: CATCH-UP & MOCKS -->
+    <section id="tab-plan" class="panel hidden col" style="gap:12px;">
+      <div class="card row between fwrap">
+        <div class="row fwrap">
+          <button id="subBtnCatch" class="btn-primary btn-sm">8-Day Catch-Up (24–31 Dec)</button>
+          <button id="subBtnMock" class="btn-sm">Mock Scores (<span id="mockCount">0</span>)</button>
+        </div>
+        <span class="muted tnum" id="planSubStat">0 / 0 blocks done</span>
+      </div>
+
+      <div id="subCatch" class="col" style="gap:12px;">
+        <div class="soft muted">Covers all <strong>746 uploaded Qs</strong> while protecting your live classes, <strong>26–27 Dec Bootcamp (6h/day)</strong>, and <strong>28 Dec Proctored LIVE Mock 8</strong>.</div>
+        <div id="catchGrid" class="grid g-2"></div>
+      </div>
+
+      <div id="subMock" class="hidden col" style="gap:12px;">
+        <div class="grid g-2">
+          <div class="card col">
+            <h2>Log Mock Score</h2>
+            <div class="grid g-2">
+              <input id="mkName" type="text" placeholder="e.g. LIVE Mock 8" />
+              <input id="mkDate" type="date" value="2026-12-28" />
+            </div>
+            <div class="grid g-3">
+              <div><label class="muted">QA (SA)</label><input id="mkSA" type="number" placeholder="0" style="width:100%;" /></div>
+              <div><label class="muted">QA (MCQ)</label><input id="mkMCQ" type="number" placeholder="0" style="width:100%;" /></div>
+              <div><label class="muted">VA</label><input id="mkVA" type="number" placeholder="0" style="width:100%;" /></div>
+            </div>
+            <input id="mkNote" type="text" placeholder="Key mistake or topic to revise..." />
+            <button id="btnMkAdd" class="btn-primary">Save Mock Score</button>
+          </div>
+          <div class="card col">
+            <div class="row between">
+              <h2>Score Trend</h2>
+              <span class="muted tnum" id="mkAvg">Avg: — · Best: —</span>
+            </div>
+            <div id="mkChart" style="width:100%; overflow-x:auto;"></div>
+          </div>
+        </div>
+        <div id="mkList" class="grid g-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FULL 124-DAY CALENDAR -->
+    <section id="tab-calendar" class="panel hidden col" style="gap:12px;">
+      <div class="card col" style="gap:10px;">
+        <div class="row fwrap">
+          <input id="calSearch" type="text" placeholder="Search topic, mock, test, date..." style="flex:1; min-width:170px;" />
+          <select id="calPhase">
+            <option value="ALL">All Phases (124d)</option>
+            <option value="1">Phase 1 (21 Dec–15 Feb)</option>
+            <option value="2">Phase 2 (16 Feb–23 Apr)</option>
+          </select>
+          <select id="calTag">
+            <option value="ALL">All Types</option>
+            <option value="CLASS">CLASS</option>
+            <option value="BOOK">BOOK</option>
+            <option value="TESTS">TESTS</option>
+            <option value="MOCK">MOCK</option>
+            <option value="ANALYSIS">ANALYSIS</option>
+            <option value="DPM">DPM</option>
+            <option value="BOOTCAMP">BOOTCAMP</option>
+            <option value="SELF-STUDY">SELF-STUDY</option>
+          </select>
+          <button id="btnCalToday" class="btn-primary btn-sm">Today</button>
+        </div>
+        <div class="row between fwrap muted">
+          <span id="calShown" class="tnum">Showing 25 of 124 days</span>
+          <span>Exam: <strong>Sat, 24 Apr 2027</strong></span>
+        </div>
+      </div>
+      <div id="calList" class="col" style="gap:10px;"></div>
+      <div id="calMoreWrap" class="hidden" style="text-align:center;">
+        <button id="btnCalMore">Show more days</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tablet / Mobile Bottom Bar -->
+  <nav class="bot-nav" role="tablist">
+    <button data-tab="home" class="active"><span class="ico">⌂</span>Home</button>
+    <button data-tab="sheets"><span class="ico">☑</span>Sheets</button>
+    <button data-tab="plan"><span class="ico">◷</span>Plan</button>
+    <button data-tab="calendar"><span class="ico">▦</span>124d</button>
+  </nav>
+
+  <!-- Add Sheet Modal -->
+  <div id="addModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="row between">
+        <h2>Add New Sheet / DPM</h2>
+        <button id="btnAddClose" class="btn-sm">✕</button>
+      </div>
+      <div class="col" style="gap:8px;">
+        <input id="newTitle" type="text" placeholder="Title (e.g. DPM 4 or QA Class 05)" />
+        <div class="grid g-2">
+          <select id="newType">
+            <option value="Class Sheet">Class Sheet</option>
+            <option value="DPM">DPM</option>
+            <option value="Test">Topic Test</option>
+          </select>
+          <select id="newSection">
+            <option value="QA">QA</option>
+            <option value="VARC">VARC</option>
+            <option value="LRDI">LRDI</option>
+            <option value="MIXED">Mixed (DPM)</option>
+          </select>
+        </div>
+        <div class="grid g-2">
+          <input id="newTotal" type="number" min="1" value="50" placeholder="Total Qs" />
+          <input id="newDate" type="date" value="2026-12-24" />
+        </div>
+        <input id="newTopic" type="text" placeholder="Topic (optional)" />
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="btnAddCancel">Cancel</button>
+        <button id="btnAddSave" class="btn-primary">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Sheet Modal -->
+  <div id="editModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="row between">
+        <h2>Edit Sheet</h2>
+        <button id="btnEditClose" class="btn-sm">✕</button>
+      </div>
+      <input id="editId" type="hidden" />
+      <div class="col" style="gap:8px;">
+        <input id="editTitle" type="text" placeholder="Title" />
+        <input id="editSub" type="text" placeholder="Topics" />
+        <div class="grid g-2">
+          <input id="editTotal" type="number" min="1" />
+          <input id="editDue" type="date" />
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="btnEditCancel">Cancel</button>
+        <button id="btnEditSave" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup / Home Screen Info Modal -->
+  <div id="backupModal" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="row between">
+        <h2>Offline Backup &amp; Home Screen</h2>
+        <button id="btnBackupClose" class="btn-sm">✕</button>
+      </div>
+      <div class="soft col" style="gap:6px; font-size:12px;">
+        <strong>Home Screen Icon (Offline)</strong>
+        <span class="muted">All progress saves automatically on this device. This file works 100% offline with zero internet.</span>
+        <span class="muted">To get a real home-screen icon, open the hosted HTTPS link (Netlify Drop / GitHub Pages) once in Chrome/Safari and tap <strong>Add to Home screen</strong>.</span>
+      </div>
+      <div class="row fwrap">
+        <button id="btnExport">Export Backup</button>
+        <button id="btnImport">Import Backup</button>
+        <input id="fileImport" type="file" accept=".json" class="hidden" />
+        <button id="btnReset" class="btn-danger" style="margin-left:auto;">Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const PLANNER_RAW = [["Mon, 21 Dec 2026",9,1,[["ANALYSIS","Mock Analysis – QA week of IPMAT Indore Proctored LIVE Mock 7 (20 Dec) – 2 hr"],["BOOK","Essential & Empower book – QA SD-31 to 35 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 01: Number System 1 (Divisibility, Factorisation, HCF & LCM) – 1.5 hr"],["TESTS","Reading Comprehension 01 (VA, 30 min); Blood Relation Test 01 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 22 Dec 2026",9,1,[["BOOK","Essential & Empower book – VA SD-6, 9 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 01: RC 1 (Main idea, tone, fact-based) – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-36 to 40 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 02: Number System 2 (Remainders, Unit Digit, Integral Solutions) – 1.5 hr"],["TESTS","Percentages Test 01 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 23 Dec 2026",9,1,[["BOOK","Essential & Empower book – LR SD-3, 5, 6, 17 – 1 hr (before the class)"],["CLASS","Plus Batch Class LR 01: Arrangements 1 (Linear, Circular, Ranking) – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-14, 16 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 02: RC 2 (Inference, author's view) – 1.5 hr"],["TESTS","Reading Comprehension 02 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 24 Dec 2026",9,1,[["BOOK","Essential & Empower book – QA SD-15 to 20 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 03: Percentages, Profit & Loss, Interest – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-13, 14, 25, 26 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 04: Ratio, Averages & Mixtures – 1.5 hr"],["TESTS","Blood Relation Test 02 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 25 Dec 2026",9,1,[["BOOK","Essential & Empower book – VA SD-25, 37 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 03: RC 3 (Abstract passages) – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-27, 28, 41 to 44 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 05: Time, Speed, Distance & Work – 1.5 hr"],["TESTS","Percentages Test 02 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 26 Dec 2026",9,1,[["BOOTCAMP","Bootcamp – full day (6 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 27 Dec 2026",9,1,[["BOOTCAMP","Bootcamp – full day (6 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 28 Dec 2026",9,1,[["MOCK","IPMAT Indore Proctored LIVE Mock 8 (All-India, offline) – 2 hr"],["ANALYSIS","Analysis of this mock on Thu 31 Dec (paper not available before)"],["BOOK","Essential & Empower book – VA SD-1, 41 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 04: RC 4 (Timed RC, vocab in context) – 1.5 hr"],["TESTS","Reading Comprehension 03 (VA, 30 min); Coding Decoding Test 01 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 29 Dec 2026",9,1,[["BOOK","Essential & Empower book – QA SD-3 to 7 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 06: Equations, Indices & Polynomials – 1.5 hr"],["BOOK","Essential & Empower book – LR SD-1, 4 – 1 hr (before the class)"],["CLASS","Plus Batch Class LR 02: Arrangements 2 (Distribution, Selection, Scheduling) – 1.5 hr"],["TESTS","Profit & Loss Test 01 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 30 Dec 2026",9,1,[["BOOK","Essential & Empower book – VA SD-31, 33 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 05: Vocabulary 1 (Synonyms, Antonyms, Analogies) – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-55, 56 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 07: Inequalities & Modulus – 1.5 hr"],["TESTS","Reading Comprehension 04 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 31 Dec 2026",9,1,[["ANALYSIS","Mock Analysis – VA week of IPMAT Indore Proctored LIVE Mock 8 (paper released) – 2 hr"],["BOOK","Essential & Empower book – QA SD-52 to 54, 57 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 08: Functions & Maxima–Minima – 1.5 hr"],["TESTS","Coding Decoding Test 02 (LR, 50 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 01 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-15, 16 – 1 hr (before the class)"],["CLASS","Revision QA 1: Percentage-I – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-4, 5, 36 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 06: Vocabulary 2 (Idioms, Phrases, OWS) – 1.5 hr"],["TESTS","Profit & Loss Test 02 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 02 Jan 2027",9,1,[["TESTS","Reading Comprehension 05 (VA, 30 min); Sequence & Series Test 01 (LR, 50 min); SI & CI Test 01 (QA, 50 min); Reading Comprehension 06 (VA, 30 min); Sequence & Series Test 02 (LR, 50 min); SI & CI Test 02 (QA, 50 min); Reading Comprehension 07 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 03 Jan 2027",9,1,[["MOCK","IPMAT Indore Practice Mock 9 – 2 hr"],["ANALYSIS","Quick review: mark wrong/skipped Qs (full analysis on Monday) – 0.5 hr"],["TESTS","Syllogism Test 01 (LR, 50 min); Ratio & Proportion Test 01 (QA, 50 min); Reading Comprehension 08 (VA, 30 min); Syllogism Test 02 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 04 Jan 2027",9,1,[["ANALYSIS","Mock Analysis – QA week of IPMAT Indore Practice Mock 9 – 2 hr"],["BOOK","Essential & Empower book – VA SD-19, 23 – 1 hr (before the class)"],["CLASS","Revision VA 1: Vocabulary – Fillers – 1.5 hr"],["TESTS","Ratio & Proportion Test 02 (QA, 50 min); Reading Comprehension 09 (VA, 30 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 05 Jan 2027",9,1,[["BOOK","Essential & Empower book – LR SD-19+20, 25+26, 35 – 1 hr (before the class)"],["CLASS","Revision LR 1: Clock, Calendar & Series – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-46, 47 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 09: Progressions 1 (AP, GP, HP) – 1.5 hr"],["TESTS","Direction & Distance 01 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 06 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-17 to 20 – 1 hr (before the class)"],["CLASS","Revision QA 2: Percentage-II – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-3, 7, 12 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 07: Incorrect Word & Word Usage – 1.5 hr"],["TESTS","Ratio & Proportion Test 03 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 07 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-13, 14 – 1 hr (before the class)"],["CLASS","Revision QA 3: Ratio & Proportions – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-8, 48 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 10: Progressions 2 (Special Series) – 1.5 hr"],["TESTS","Reading Comprehension 10 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 08 Jan 2027",9,1,[["BOOK","Essential & Empower book – VA SD-6, 14 – 1 hr (before the class)"],["CLASS","Revision VA 2: RC – Main Idea, Summary, Inference – 1.5 hr"],["BOOK","Essential & Empower book – LR SD-1, 2 – 1 hr (before the class)"],["CLASS","Plus Batch Class LR 03: Games & Tournaments, Weights, Puzzles – 1.5 hr"],["TESTS","Direction & Distance 01 (review) (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 09 Jan 2027",9,1,[["TESTS","Averages Test 01 (QA, 50 min); Grammar Test 01 (VA, 30 min); Direction & Distance 02 (LR, 50 min); Averages Test 02 (QA, 50 min); Grammar Test 02 (VA, 30 min); Ranking, Arrangement & Time Sequence 01 (LR, 50 min); Mixture & Alligation Test 01 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 10 Jan 2027",9,1,[["MOCK","IPMAT Indore Proctored LIVE Mock 9 (window 10–12 Jan) – 2 hr"],["ANALYSIS","Quick review: mark wrong/skipped Qs (full analysis on Monday) – 0.5 hr"],["TESTS","Grammar Test 03 (VA, 30 min); Ranking, Arrangement & Time Sequence 02 (LR, 50 min); Mixture & Alligation Test 02 (QA, 50 min); Grammar Test 04 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 11 Jan 2027",9,1,[["ANALYSIS","Mock Analysis – VA week of IPMAT Indore Proctored LIVE Mock 9 – 2 hr"],["BOOK","Essential & Empower book – QA SD-25, 26 – 1 hr (before the class)"],["CLASS","Revision QA 4: Average & Mixtures – 1.5 hr"],["TESTS","Inequalities Test 01 (LR, 50 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 12 Jan 2027",9,1,[["BOOK","Essential & Empower book – LR SD-9 to 12, 14+15 – 1 hr (before the class)"],["CLASS","Revision LR 2: Blood Relations, Coding & Directions – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-23 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 11: Logarithms 1 (Laws & Simplification) – 1.5 hr"],["TESTS","Time & Work Test 01 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 13 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-27, 28 – 1 hr (before the class)"],["CLASS","Revision QA 5: Work & Time – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-8, 11, 13, 20 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 08: Grammar 1 (Error Spotting) – 1.5 hr"],["TESTS","Grammar Test 05 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 14 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-41, 42 – 1 hr (before the class)"],["CLASS","Revision QA 6: Speed Distance & Time-I – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-24 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 12: Logarithms 2 (Log Equations & Inequalities) – 1.5 hr"],["TESTS","Inequalities Test 02 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 15 Jan 2027",9,1,[["BOOK","Essential & Empower book – VA SD-8, 11, 13, 17, 18 – 1 hr (before the class)"],["CLASS","Revision VA 3: Grammar – Mixed Bag S1 – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-17, 18, 24, 28 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 09: Grammar 2 (Sentence Correction) – 1.5 hr"],["TESTS","Time & Work Test 02 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 16 Jan 2027",9,1,[["TESTS","Correct & Incorrect Sentences 01 (VA, 30 min); Data Sufficiency Test 01 (LR, 50 min); Correct & Incorrect Sentences 02 (VA, 30 min); Chain Rule / MDH Test 01 (QA, 50 min); Data Sufficiency Test 02 (LR, 50 min); Spotting the Error 01 (VA, 30 min); Pipes & Cisterns Test 01 (QA, 50 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 17 Jan 2027",9,1,[["MOCK","IPMAT Indore Practice Mock 10 – 2 hr"],["ANALYSIS","Quick review: mark wrong/skipped Qs (full analysis on Monday) – 0.5 hr"],["TESTS","Calendar Test 01 (LR, 50 min); Spotting the Error 02 (VA, 30 min); Pipes & Cisterns Test 02 (QA, 50 min); Input Output Test 01 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 18 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-43, 44 – 1 hr (before the class)"],["CLASS","Revision QA 7: Speed Distance & Time-II – 1.5 hr"],["TESTS","Sentence Improvement 01 (VA, 30 min); Speed Distance & Time I (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 19 Jan 2027",9,1,[["BOOK","Essential & Empower book – LR SD-3, 5, 6 – 1 hr (before the class)"],["CLASS","Revision LR 3: Linear Seating Arrangements – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-11, 12, 58 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 13: Set Theory & Venn Diagrams – 1.5 hr"],["TESTS","Input Output Test 02 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 20 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-31 to 34 – 1 hr (before the class)"],["CLASS","Revision QA 8: Number System-I – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-59, 60 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 14: Matrices & Determinants – 1.5 hr"],["TESTS","Sentence Improvement 02 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 21 Jan 2027",9,1,[["BOOK","Essential & Empower book – VA SD-23 – 1 hr (before the class)"],["CLASS","Revision VA 4: ParaCompletion 01 – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-19 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 10: Sentence Completion 1 (Single blank) – 1.5 hr"],["TESTS","Speed Distance & Time II (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 22 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-35 to 40 – 1 hr (before the class)"],["CLASS","Revision QA 9: Number System-II – 1.5 hr"],["BOOK","Essential & Empower book – LR SD-16, 21 – 1 hr (before the class)"],["CLASS","Plus Batch Class LR 04: Data Interpretation 1 (Tabular) – 1.5 hr"],["TESTS","Venn Diagram Test 01 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 23 Jan 2027",9,1,[["TESTS","Sentence Completion 01 (VA, 30 min); Number Theory Test 01 (QA, 50 min); Venn Diagram Test 02 (LR, 50 min); Idioms & Phrases 01 (VA, 30 min); Number Theory Test 02 (QA, 50 min); Idioms & Phrases 02 (VA, 30 min); Statement & Conclusion 01 (LR, 50 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 24 Jan 2027",9,1,[["MOCK","IPMAT Indore Proctored LIVE Mock 10 (window 24–26 Jan) – 2 hr"],["ANALYSIS","Quick review: mark wrong/skipped Qs (full analysis on Monday) – 0.5 hr"],["TESTS","Number Theory Test 03 (QA, 50 min); Synonyms & Antonyms 01 (VA, 30 min); Statement & Conclusion 02 (LR, 50 min); Number Theory Test 04 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 25 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-3, 4, 5 – 1 hr (before the class)"],["CLASS","Revision QA 10: Basic Algebra-I – 1.5 hr"],["TESTS","Synonyms & Antonyms 02 (VA, 30 min); Logic-based DI 01 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 26 Jan 2027",9,1,[["BOOK","Essential & Empower book – LR SD-1, 4 – 1 hr (before the class)"],["CLASS","Revision LR 4: Classification-based Arrangements – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-61 to 65 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 15: Permutation & Combination – 1.5 hr"],["TESTS","Number Theory Test 05 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 27 Jan 2027",9,1,[["BOOK","Essential & Empower book – VA SD-26 – 1 hr (before the class)"],["CLASS","Revision VA 5: ParaJumbles S1 – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-23, 33 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 11: Sentence Completion 2 (Double/Triple, Cloze) – 1.5 hr"],["TESTS","Mis-Spelt Test 01 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 28 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-6, 7, 45 – 1 hr (before the class)"],["CLASS","Revision QA 11: Basic Algebra-II – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-66 to 68, 76, 77 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 16: Probability & Binomial Theorem – 1.5 hr"],["TESTS","Logic-based DI 02 (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 29 Jan 2027",9,1,[["BOOK","Essential & Empower book – QA SD-52 – 1 hr (before the class)"],["CLASS","Revision QA 12: Function & Graph-I – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-26, 35, 45 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 12: Parajumbles – 1.5 hr"],["TESTS","Algebra-II (Quadratic Eq & Inequalities) (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 30 Jan 2027",9,1,[["TESTS","Mis-Spelt Test 02 (VA, 30 min); Table Charts I (LR, 50 min); Algebra-III (Functions) (QA, 50 min); Cloze Test 01 (VA, 30 min); Table Charts II (LR, 50 min); Algebra-IV (Progressions) (QA, 50 min); Cloze Test 02 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 31 Jan 2027",9,1,[["MOCK","IPMAT Indore Proctored LIVE Mock 11 (window 31 Jan–2 Feb) – 2 hr"],["ANALYSIS","Quick review: mark wrong/skipped Qs (full analysis on Monday) – 0.5 hr"],["TESTS","Line Charts I (LR, 50 min); Algebra-V (Integral Solutions & Logs) (QA, 50 min); Para Jumble Test 01 (VA, 30 min); Line Charts II (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 01 Feb 2027",9,1,[["BOOK","Essential & Empower book – VA SD-25, 37 – 1 hr (before the class)"],["CLASS","Revision VA 6: RC – Practice Sheet 1 – 1.5 hr"],["TESTS","Para Jumble Test 02 (VA, 30 min); Matrices & Determinants 01 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 02 Feb 2027",9,1,[["BOOK","Essential & Empower book – QA SD-53, 54 – 1 hr (before the class)"],["CLASS","Revision QA 13: Function & Graph-II – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-70 to 73 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 17: Triangles & Polygons – 1.5 hr"],["TESTS","Pie Chart I (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 03 Feb 2027",9,1,[["BOOK","Essential & Empower book – LR SD-2, 13 – 1 hr (before the class)"],["CLASS","Revision LR 5: Alphabet Test – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-69, 74, 75 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 18: Circles & Solids – 1.5 hr"],["TESTS","Phrase Substitution 01 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 04 Feb 2027",9,1,[["BOOK","Essential & Empower book – QA SD-46, 8 – 1 hr (before the class)"],["CLASS","Revision QA 14: Progressions-I (AP) – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-23, 34 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 13: Paracompletion & Para Summary – 1.5 hr"],["TESTS","Matrices & Determinants 02 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 05 Feb 2027",9,1,[["BOOK","Essential & Empower book – VA SD-4, 36 – 1 hr (before the class)"],["CLASS","Revision VA 7: Vocabulary – Idioms & Phrases – 1.5 hr"],["BOOK","Essential & Empower book – LR SD-18, 27, 33 – 1 hr (before the class)"],["CLASS","Plus Batch Class LR 05: Data Interpretation 2 (Bar graphs, Caselets, Mixed) – 1.5 hr"],["TESTS","Pie Chart II (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 06 Feb 2027",9,1,[["TESTS","Phrase Substitution 02 (VA, 30 min); Trigonometry I (QA, 50 min); Data Arrangement I (LR, 50 min); Direct Indirect 01 (VA, 30 min); Trigonometry II (QA, 50 min); Data Arrangement II (LR, 50 min); Direct Indirect 02 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 07 Feb 2027",9,1,[["TESTS","Set Theory Test (QA, 50 min); Data Arrangement III (LR, 50 min); Active Passive Voice 01 (VA, 30 min); Coordinate Geometry 01 (QA, 50 min); Clocks (LR, 50 min); Active Passive Voice 02 (VA, 30 min); Geometry Test 01 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 08 Feb 2027",9,1,[["ANALYSIS","Mock Analysis – VA week of IPMAT Indore Proctored LIVE Mock 11 – 2 hr"],["BOOK","Essential & Empower book – QA SD-47 – 1 hr (before the class)"],["CLASS","Revision QA 15: Progressions-II (GP & HP) – 1.5 hr"],["TESTS","Visual Reasoning I (LR, 50 min); Phrasal Verbs 01 (VA, 30 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 09 Feb 2027",9,1,[["BOOK","Essential & Empower book – QA SD-48 – 1 hr (before the class)"],["CLASS","Revision QA 16: Progressions-III (Mix) – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-49 to 51 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 19: Coordinate Geometry – 1.5 hr"],["TESTS","Geometry Test 02 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 10 Feb 2027",9,1,[["BOOK","Essential & Empower book – LR SD-7+8 – 1 hr (before the class)"],["CLASS","Revision LR 6: Syllogisms – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-21, 22, 29, 30, 43 – 1 hr (before the class)"],["CLASS","Plus Batch Class VA 14: Conversation Analysis & Critical Reasoning – 1.5 hr"],["TESTS","Visual Reasoning II (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 11 Feb 2027",9,1,[["BOOK","Essential & Empower book – QA SD-21 – 1 hr (before the class)"],["CLASS","Revision QA 17: Quadratic Equations-I – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-29, 30 – 1 hr (before the class)"],["CLASS","Plus Batch Class QA 20: Trigonometry, Heights & Distances – 1.5 hr"],["TESTS","Fill in the Blanks 01 (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 12 Feb 2027",9,1,[["BOOK","Essential & Empower book – VA SD-1, 5, 7, 12 – 1 hr (before the class)"],["CLASS","Revision VA 8: Vocabulary – Mixed Bag 01 – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-22 – 1 hr (before the class)"],["CLASS","Revision QA 18: Quadratic Equations-II – 1.5 hr"],["TESTS","Geometry Test 03 (QA, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 13 Feb 2027",9,1,[["TESTS","Dices (LR, 50 min); Fill in the Blanks 02 (VA, 30 min); 2D Mensuration (QA, 50 min); Eligibility Test (LR, 50 min); Double Filler 01 (VA, 30 min); 3D Mensuration (QA, 50 min); Statement & Assumption + Conclusions (LR, 50 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 14 Feb 2027",9,1,[["MOCK","IPMAT Indore Proctored LIVE Mock 12 (window 14–16 Feb) – 2 hr"],["ANALYSIS","Quick review: mark wrong/skipped Qs (full analysis on Monday) – 0.5 hr"],["TESTS","Double Filler 02 (VA, 30 min); P&C Test 01 (QA, 50 min); Cause & Effect + Assertion & Reason (LR, 50 min); Triple Filler (VA, 30 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 15 Feb 2027",9,1,[["ANALYSIS","Mock Analysis – QA week of IPMAT Indore Proctored LIVE Mock 12 – 2 hr"],["BOOK","Essential & Empower book – LR SD-36 – 1 hr (before the class)"],["CLASS","Revision LR 7: Logical Inequalities – 1.5 hr"],["TESTS","P&C Test 02 (QA, 50 min)"],["SELF-STUDY","Error log + formula/vocab notebook (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 16 Feb 2027",9,2,[["BOOK","Essential & Empower book – QA SD-23, 24 – 1 hr (before the class)"],["CLASS","Revision QA 19: Logarithms – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-20, 24, 28, 32 – 1 hr (before the class)"],["CLASS","Revision VA 9: Grammar – Mixed Bag S2 – 1.5 hr"],["TESTS","VA Preparation Test #01 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 17 Feb 2027",9,2,[["BOOK","Essential & Empower book – QA SD-55 – 1 hr (before the class)"],["CLASS","Revision QA 20: Modulus & Inequalities, Integral Solutions-I – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-56, 57 – 1 hr (before the class)"],["CLASS","Revision QA 21: Modulus & Inequalities, Integral Solutions-II – 1.5 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 18 Feb 2027",9,2,[["BOOK","Essential & Empower book – VA SD-41, 43 – 1 hr (before the class)"],["CLASS","Revision VA 10: RC – Practice Sheet 2 – 1.5 hr"],["BOOK","Essential & Empower book – LR SD-23+24, 30, 31+32 – 1 hr (before the class)"],["CLASS","Revision LR 8: Non-Verbal – 1.5 hr"],["TESTS","VA Preparation Test #02 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 19 Feb 2027",9,2,[["BOOK","Essential & Empower book – QA SD-59, 60, 76, 77 – 1 hr (before the class)"],["CLASS","Revision QA 22: Binomial, Matrices & Determinants – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-29, 30 – 1 hr (before the class)"],["CLASS","Revision QA 23: Trigonometry – 1.5 hr"],["TESTS","VA Preparation Test #03 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 20 Feb 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 01 – 2 hr + analysis 1 hr"],["MOCK","Rohtak 2026 Mock Test 01 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 21 Feb 2027",9,2,[["MOCK","IPMAT Rohtak Proctored LIVE Mock 7 (extra practice) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","VA Preparation Test #04 (60 min); Statement & Arguments / Course of Action (LR, 50 min); Confusing Words 01 (VA, 30 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 22 Feb 2027",9,2,[["BOOK","Essential & Empower book – VA SD-34 – 1 hr (before the class)"],["CLASS","Revision VA 11: ParaCompletion 02 – 1.5 hr"],["TESTS","VA Preparation Test #05 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 23 Feb 2027",9,2,[["BOOK","Essential & Empower book – QA SD-11, 12 – 1 hr (before the class)"],["CLASS","Revision QA 24: Set Theory-I – 1.5 hr"],["BOOK","Essential & Empower book – LR SD-18, 22, 28, 34 – 1 hr (before the class)"],["CLASS","Revision LR 9: Logical DI – 1.5 hr"],["TESTS","VA Preparation Test #06 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 24 Feb 2027",9,2,[["BOOK","Essential & Empower book – QA SD-58 – 1 hr (before the class)"],["CLASS","Revision QA 25: Set Theory-II – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-15, 31, 33 – 1 hr (before the class)"],["CLASS","Revision VA 12: Vocabulary – Mixed Bag 02 – 1.5 hr"],["TESTS","VA Preparation Test #07 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 25 Feb 2027",9,2,[["BOOK","Essential & Empower book – QA SD-49, 50 – 1 hr (before the class)"],["CLASS","Revision QA 26: Coordinate Geometry-I – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-51 – 1 hr (before the class)"],["CLASS","Revision QA 27: Coordinate Geometry-II – 1.5 hr"],["TESTS","VA Preparation Test #08 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 26 Feb 2027",9,2,[["BOOK","Essential & Empower book – LR SD-17 – 1 hr (before the class)"],["CLASS","Revision LR 10: Data Sufficiency – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-61, 62, 63 – 1 hr (before the class)"],["CLASS","Revision QA 28: P&C-I – 1.5 hr"],["TESTS","VA Preparation Test #09 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 27 Feb 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 01 – 2.5 hr + analysis 1 hr"],["TESTS","VA Preparation Test #10 (60 min); Probability Test 01 (QA, 50 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 28 Feb 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 13 (window 28 Feb–2 Mar) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","VA Preparation Test #11 (60 min); Paragraph-based Critical Reasoning (LR, 50 min); Confusing Words 02 (VA, 30 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 01 Mar 2027",9,2,[["ANALYSIS","Mock Analysis – QA week of IPMAT Indore Proctored LIVE Mock 13 – 2.5 hr"],["BOOK","Essential & Empower book – VA SD-38 to 40, 42, 46 – 1 hr (before the class)"],["CLASS","Revision VA 13: Grammar – Mixed Bag S3 – 1.5 hr"],["TESTS","VA Preparation Test #12 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 02 Mar 2027",9,2,[["BOOK","Essential & Empower book – QA SD-64, 65 – 1 hr (before the class)"],["CLASS","Revision QA 29: P&C-II – 1.5 hr"],["BOOK","Essential & Empower book – QA SD-66, 67 – 1 hr (before the class)"],["CLASS","Revision QA 30: Probability-I – 1.5 hr"],["TESTS","VA Preparation Test #13 (60 min)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 03 Mar 2027",9,2,[["ANALYSIS","SWOT analysis: update strong/weak topic list from last mocks – 1 hr"],["BOOK","Essential & Empower book – VA SD-21, 22, 29, 30 – 1 hr (before the class)"],["CLASS","Revision LR 11: Critical Reasoning – 1.5 hr"],["BOOK","Essential & Empower book – VA SD-35, 45 – 1 hr (before the class)"],["CLASS","Revision VA 14: ParaJumbles S2 – 1.5 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 04 Mar 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 02 – 2 hr + analysis 1 hr"],["BOOK","Essential & Empower book – QA SD-68 – 1 hr (before the class)"],["CLASS","Revision QA 31: Probability-II – 1.5 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 05 Mar 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 02 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 03 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 06 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 02 – 2.5 hr + analysis 1 hr"],["TESTS","VA Preparation Test #14 (60 min); Probability Test 02 (QA, 50 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 07 Mar 2027",9,2,[["MOCK","IPMAT Rohtak Proctored LIVE Mock 8 (extra practice) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","VA Preparation Test #15 (60 min); Conditional Statements (LR, 50 min); Confusing Words 02 (Advanced) (VA, 30 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 08 Mar 2027",9,2,[["ANALYSIS","Mock Analysis – VA week of IPMAT Rohtak Proctored LIVE Mock 8 – 2.5 hr"],["MOCK","Rohtak 2026 Mock Test 03 – 2 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 09 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 03 – 2.5 hr + analysis 1 hr"],["TESTS","VA Preparation Test #16 (60 min); VA Preparation Test #17 (60 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 10 Mar 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 04 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 05 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 11 Mar 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 04 – 2 hr + analysis 1 hr"],["TESTS","VA Preparation Test #18 (60 min); VA Preparation Test #20 (60 min); English Language Sectional Mock 01 (60 min, optional extra)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 12 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 04 – 2.5 hr + analysis 1 hr"],["TESTS","VA Preparation Test #21 (60 min); VA Preparation Test #23 (60 min)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 13 Mar 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 06 – 2 hr + analysis 1 hr"],["MOCK","Rohtak 2026 Mock Test 05 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 14 Mar 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 14 (window 14–16 Mar) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","VA Preparation Test #24 (60 min); VA Preparation Test #25 (60 min); English Language Sectional Mock 02 (60 min, optional extra)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 15 Mar 2027",9,2,[["ANALYSIS","Mock Analysis – QA week of IPMAT Indore Proctored LIVE Mock 14 – 2.5 hr"],["MOCK","JIPMAT 2026 Mock Test 05 – 2.5 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 16 Mar 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 07 – 2 hr + analysis 1 hr"],["TESTS","VA Preparation Test #26 (60 min); VA Preparation Test #27 (60 min); English Language Sectional Mock 03 (60 min, optional extra)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 17 Mar 2027",9,2,[["ANALYSIS","SWOT analysis: update strong/weak topic list from last mocks – 1 hr"],["MOCK","Rohtak 2026 Mock Test 06 – 2 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 04 (60 min, optional extra); English Language Sectional Mock 05 (60 min, optional extra)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 18 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 06 – 2.5 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 06 (60 min, optional extra); English Language Sectional Mock 07 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 19 Mar 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 08 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 09 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 20 Mar 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 07 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 10 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 21 Mar 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 15 (window 21–23 Mar) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","English Language Sectional Mock 08 (60 min, optional extra); English Language Sectional Mock 09 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 22 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 07 – 2.5 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 23 Mar 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 08 – 2 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 10 (60 min, optional extra); English Language Sectional Mock 11 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 24 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 08 – 2.5 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 12 (60 min, optional extra); English Language Sectional Mock 13 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 25 Mar 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 11 – 2 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 14 (60 min, optional extra); English Language Sectional Mock 15 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 26 Mar 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 09 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 12 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 27 Mar 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 09 – 2.5 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 16 (60 min, optional extra); English Language Sectional Mock 17 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 28 Mar 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 16 (window 28–30 Mar) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","English Language Sectional Mock 18 (60 min, optional extra); English Language Sectional Mock 19 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 29 Mar 2027",9,2,[["ANALYSIS","Mock Analysis – QA week of IPMAT Indore Proctored LIVE Mock 16 – 2.5 hr"],["MOCK","IPMAT 2026 Mock Test 13 – 2 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 30 Mar 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 10 – 2 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 20 (60 min, optional extra); English Language Sectional Mock 21 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 31 Mar 2027",9,2,[["ANALYSIS","SWOT analysis: update strong/weak topic list from last mocks – 1 hr"],["MOCK","JIPMAT 2026 Mock Test 10 – 2.5 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 22 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 01 Apr 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 14 – 2 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 24 (60 min, optional extra); English Language Sectional Mock 25 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 02 Apr 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 11 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 15 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 03 Apr 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 11 – 2.5 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 26 (60 min, optional extra); English Language Sectional Mock 27 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 04 Apr 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 17 (window 4–6 Apr) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["TESTS","English Language Sectional Mock 29 (60 min, optional extra); English Language Sectional Mock 30 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 05 Apr 2027",9,2,[["ANALYSIS","Mock Analysis – VA week of IPMAT Indore Proctored LIVE Mock 17 – 2.5 hr"],["MOCK","Rohtak 2026 Mock Test 12 – 2 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 06 Apr 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 12 – 2.5 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 31 (60 min, optional extra); English Language Sectional Mock 32 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (0.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 07 Apr 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 16 – 2 hr + analysis 1 hr"],["MOCK","IPMAT 2026 Mock Test 17 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 08 Apr 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 13 – 2 hr + analysis 1 hr"],["TESTS","English Language Sectional Mock 33 (60 min, optional extra); English Language Sectional Mock 34 (60 min, optional extra)"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (1 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 09 Apr 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 13 – 2.5 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (2.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 10 Apr 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 18 – 2 hr + analysis 1 hr"],["MOCK","Rohtak 2026 Mock Test 14 – 2 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 11 Apr 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 18 (window 11–13 Apr) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (3 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 12 Apr 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 14 – 2.5 hr + analysis 1 hr"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 13 Apr 2027",9,2,[["ANALYSIS","SWOT analysis: update strong/weak topic list from last mocks – 1 hr"],["MOCK","IPMAT 2026 Mock Test 19 – 2 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (2 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 14 Apr 2027",9,2,[["MOCK","IPMAT Rohtak Proctored LIVE Mock 9 (extra practice) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (3 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 15 Apr 2027",9,2,[["MOCK","Rohtak 2026 Mock Test 15 – 2 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (3 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 16 Apr 2027",9,2,[["MOCK","JIPMAT 2026 Mock Test 15 – 2.5 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (2.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sat, 17 Apr 2027",9,2,[["MOCK","IPMAT 2026 Mock Test 20 – 2 hr + analysis 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (3 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Sun, 18 Apr 2027",9,2,[["MOCK","IPMAT Indore Proctored LIVE Mock 19 (window 18–20 Apr) – 2 hr"],["ANALYSIS","Same-day review: wrong/skipped Qs, time per section – 1 hr"],["SELF-STUDY","Re-solve wrong Qs from error log (DPM, topic tests, mocks) (3 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Mon, 19 Apr 2027",9,2,[["ANALYSIS","Mock Analysis – VA week of IPMAT Indore Proctored LIVE Mock 19 – 2.5 hr"],["SELF-STUDY","Timed sectional drills from DPM / test error log (3.5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Tue, 20 Apr 2027",9,2,[["BOOK","Essential & Empower book – revise weakest topic from last analysis (1 hr)"],["SELF-STUDY","Timed sectional drills from DPM / test error log (5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Wed, 21 Apr 2027",9,2,[["BOOK","Essential & Empower book – revise weakest topic from last analysis (1 hr)"],["SELF-STUDY","Timed sectional drills from DPM / test error log (5 hr)"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Thu, 22 Apr 2027",6,2,[["BOOK","Formula sheet + error log + vocab list only – no new topics (2 hr)"],["TESTS","Light: 2 RC passages + 15 QA warm-up Qs (1 hr); sleep early"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]],["Fri, 23 Apr 2027",6,2,[["BOOK","Formula sheet + error log + vocab list only – no new topics (2 hr)"],["TESTS","Light: 2 RC passages + 15 QA warm-up Qs (1 hr); sleep early"],["DPM","DPM: 5 editorials + practice Qs – 3 hr"]]]];
+    const TODAY_ISO = '2026-12-24';
+    const TODAY_LABEL = 'Thu, 24 Dec 2026';
+    const EXAM_DATE = new Date('2027-04-24T09:00:00');
+    const KEY = 'ipmat_planner_clean_v1';
+    const OLD_KEYS = ['ipmat_quest_2027_v1', 'ipmat_2027_tracker_v1'];
+
+    const DEFAULT_SHEETS = [
+      { id:'qa_01', title:'QA Class 01', subtitle:'Divisibility, Factorisation, HCF & LCM', type:'Class Sheet', section:'QA', total:50, solved:0, due:'2026-12-21', dueLabel:'21 Dec', meta:'50 Qs · SD-31 to 35', notes:'', errors:0 },
+      { id:'qa_02', title:'QA Class 02', subtitle:'Remainders, Unit Digit & Integral Solutions', type:'Class Sheet', section:'QA', total:55, solved:0, due:'2026-12-22', dueLabel:'22 Dec', meta:'55 Qs · SD-36 to 40', notes:'', errors:0 },
+      { id:'varc_01', title:'VARC Class 01', subtitle:'Reading Comprehension I', type:'Class Sheet', section:'VARC', total:50, solved:0, due:'2026-12-22', dueLabel:'22 Dec', meta:'13 passages (12×4 + 1×2 Qs) · VA SD-6, 9', notes:'', errors:0 },
+      { id:'lrdi_01', title:'LRDI Class 01', subtitle:'Arrangements, Ranking & Selection', type:'Class Sheet', section:'LRDI', total:25, solved:0, due:'2026-12-23', dueLabel:'23 Dec', meta:'5 sets × 5 Qs · LR SD-3, 5, 6, 17', notes:'', errors:0 },
+      { id:'varc_02', title:'VARC Class 02', subtitle:'Reading Comprehension II', type:'Class Sheet', section:'VARC', total:50, solved:0, due:'2026-12-23', dueLabel:'23 Dec', meta:'13 passages (12×4 + 1×2 Qs) · VA SD-14, 16', notes:'', errors:0 },
+      { id:'dpm_1', title:'DPM 1 (Updated)', subtitle:'LR: Clock & Calendar · Mixed QA · RC', type:'DPM', section:'MIXED', total:77, solved:0, due:'2026-12-21', dueLabel:'21 Dec', meta:'RC 3 · QA 40 · LR 34 · 5 articles · 24 vocab', notes:'', errors:0, parts:{ rcTotal:3, rcDone:0, qaTotal:40, qaDone:0, lrTotal:34, lrDone:0, artTotal:5, artDone:0, vocTotal:24, vocDone:0 } },
+      { id:'dpm_2', title:'DPM 2 (Updated)', subtitle:'LR: Coding-Decoding · Mixed QA · RC', type:'DPM', section:'MIXED', total:78, solved:0, due:'2026-12-22', dueLabel:'22 Dec', meta:'RC 4 · QA 40 · LR 34 · 5 articles · 24 vocab', notes:'', errors:0, parts:{ rcTotal:4, rcDone:0, qaTotal:40, qaDone:0, lrTotal:34, lrDone:0, artTotal:5, artDone:0, vocTotal:24, vocDone:0 } },
+      { id:'dpm_3', title:'DPM 3 (Updated)', subtitle:'LR: Coding-Decoding Adv. · Mixed QA · RC', type:'DPM', section:'MIXED', total:78, solved:0, due:'2026-12-23', dueLabel:'23 Dec', meta:'RC 4 · QA 40 · LR 34 · 5 articles · 24 vocab', notes:'', errors:0, parts:{ rcTotal:4, rcDone:0, qaTotal:40, qaDone:0, lrTotal:34, lrDone:0, artTotal:5, artDone:0, vocTotal:24, vocDone:0 } },
+      { id:'qa_03', title:'QA Class 03', subtitle:'Percentages, Profit & Loss, Interest', type:'Class Sheet', section:'QA', total:50, solved:0, due:'2026-12-24', dueLabel:'24 Dec', meta:'50 Qs · SD-15 to 20', notes:'', errors:0 },
+      { id:'qa_04', title:'QA Class 04', subtitle:'Ratio, Variation, Averages, Mixtures & Stats', type:'Class Sheet', section:'QA', total:52, solved:0, due:'2026-12-24', dueLabel:'24 Dec', meta:'52 Qs · SD-13, 14, 25, 26', notes:'', errors:0 },
+      { id:'varc_03', title:'VARC Class 03', subtitle:'RC 3: Abstract Passages (Philosophy & Science)', type:'Class Sheet', section:'VARC', total:48, solved:0, due:'2026-12-25', dueLabel:'25 Dec', meta:'12 passages × 4 Qs · VA SD-25, 37', notes:'', errors:0 },
+      { id:'dpm_5', title:'DPM 5 (Updated)', subtitle:'LR: Direction Sense · Mixed QA · RC', type:'DPM', section:'MIXED', total:78, solved:0, due:'2026-12-25', dueLabel:'25 Dec', meta:'RC 4 · QA 40 · LR 34 · 5 articles · 24 vocab', notes:'', errors:0, parts:{ rcTotal:4, rcDone:0, qaTotal:40, qaDone:0, lrTotal:34, lrDone:0, artTotal:5, artDone:0, vocTotal:24, vocDone:0 } },
+      { id:'qa_06', title:'QA Class 06', subtitle:'Equations, Polynomials, Indices & Surds', type:'Class Sheet', section:'QA', total:55, solved:0, due:'2026-12-29', dueLabel:'29 Dec', meta:'55 Qs · SD-3 to 7', notes:'', errors:0 }
+    ];
+
+    const MISSING = [
+      { title:'DPM 4', type:'DPM', section:'MIXED', total:78, due:'2026-12-24', topic:'Thu 24 Dec DPM (not uploaded)' },
+      { title:'QA Class 05', type:'Class Sheet', section:'QA', total:50, due:'2026-12-25', topic:'Time, Speed, Distance & Work (Fri 25 Dec)' }
+    ];
+
+    const CATCHUP = [
+      { date:'Thu, 24 Dec (Today)', qs:91, note:'Live classes + start DPM 1', blocks:[
+        {id:'c24_1', t:'Class', l:'QA 03 + QA 04 classes & SD book revision'},
+        {id:'c24_2', t:'45m', l:'QA Class 03: Q1–Q25 (25 Qs)'},
+        {id:'c24_3', t:'45m', l:'QA Class 04: Q1–Q26 (26 Qs)'},
+        {id:'c24_4', t:'50m', l:'Blood Relation Test 02 + review'},
+        {id:'c24_5', t:'1.5h', l:'DPM 1: QA Q1–Q40 (40 Qs)'}
+      ]},
+      { date:'Fri, 25 Dec', qs:111, note:'Clear QA 01 & finish DPM 1', blocks:[
+        {id:'c25_1', t:'Class', l:'VA 03 + QA 05 classes & SD revision'},
+        {id:'c25_2', t:'50m', l:'VARC Class 03: first 6 passages (24 Qs)'},
+        {id:'c25_3', t:'1.5h', l:'QA Class 01: all 50 Qs — done'},
+        {id:'c25_4', t:'50m', l:'Percentages Test 02 + review'},
+        {id:'c25_5', t:'1.5h', l:'DPM 1 finish: RC (3) + LR (34) + vocab'}
+      ]},
+      { date:'Sat, 26 Dec', qs:78, note:'Bootcamp day (6h) + DPM 2 (3h)', blocks:[
+        {id:'c26_1', t:'6h', l:'Full-day Bootcamp'},
+        {id:'c26_2', t:'2h', l:'DPM 2: all 78 Qs (RC 4 · QA 40 · LR 34)'},
+        {id:'c26_3', t:'45m', l:'DPM 2: 5 articles + 24 vocab'}
+      ]},
+      { date:'Sun, 27 Dec', qs:78, note:'Bootcamp day (6h) + DPM 3 (3h)', blocks:[
+        {id:'c27_1', t:'6h', l:'Full-day Bootcamp'},
+        {id:'c27_2', t:'2h', l:'DPM 3: all 78 Qs (RC 4 · QA 40 · LR 34)'},
+        {id:'c27_3', t:'45m', l:'DPM 3: 5 articles + 24 vocab'}
+      ]},
+      { date:'Mon, 28 Dec', qs:105, note:'LIVE Mock 8 + clear LRDI 01 before LR 02', blocks:[
+        {id:'c28_1', t:'2h', l:'IPMAT Indore Proctored LIVE Mock 8'},
+        {id:'c28_2', t:'Class', l:'VA 04 + RC 03 & Coding Decoding 01 tests'},
+        {id:'c28_3', t:'50m', l:'LRDI Class 01: all 25 Qs (5 sets) — done'},
+        {id:'c28_4', t:'2h', l:'QA Class 02 (55 Qs) + VARC 01 (25 Qs)'}
+      ]},
+      { date:'Tue, 29 Dec', qs:105, note:'QA 06 + finish QA 03 & VARC 01', blocks:[
+        {id:'c29_1', t:'Class', l:'QA 06 + LR 02 classes + P&L Test 01'},
+        {id:'c29_2', t:'1.5h', l:'QA Class 06: all 55 Qs — done'},
+        {id:'c29_3', t:'45m', l:'QA Class 03: finish Q26–Q50 (25 Qs)'},
+        {id:'c29_4', t:'50m', l:'VARC Class 01: finish Q26–Q50 (25 Qs)'}
+      ]},
+      { date:'Wed, 30 Dec', qs:100, note:'Finish all remaining class sheets', blocks:[
+        {id:'c30_1', t:'Class', l:'VA 05 + QA 07 + RC 04 + Error log'},
+        {id:'c30_2', t:'45m', l:'QA Class 04: finish Q27–Q52 (26 Qs)'},
+        {id:'c30_3', t:'1.5h', l:'VARC Class 02: all 50 Qs — done'},
+        {id:'c30_4', t:'50m', l:'VARC Class 03: last 6 passages (24 Qs)'}
+      ]},
+      { date:'Thu, 31 Dec', qs:78, note:'Mock 8 analysis + finish DPM 5', blocks:[
+        {id:'c31_1', t:'2h', l:'Mock 8 Analysis (VA week)'},
+        {id:'c31_2', t:'Class', l:'QA 08 + Coding Decoding 02 + Error log'},
+        {id:'c31_3', t:'2.5h', l:'DPM 5: all 78 Qs + articles/vocab'}
+      ]}
+    ];
+
+    function defaultState() {
+      return {
+        sheets: JSON.parse(JSON.stringify(DEFAULT_SHEETS)),
+        planDone: {},
+        sprintDone: {},
+        quickTasks: [],
+        mocks: [],
+        paceDays: 8,
+        tab: 'home',
+        filter: 'ALL',
+        planSub: 'catch'
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+        for (const ok of OLD_KEYS) {
+          const oldRaw = localStorage.getItem(ok);
+          if (oldRaw) {
+            const o = JSON.parse(oldRaw);
+            return Object.assign(defaultState(), {
+              sheets: Array.isArray(o.sheets) ? o.sheets : defaultState().sheets,
+              planDone: o.planDone || {},
+              sprintDone: o.sprintDone || {},
+              quickTasks: o.quickTasks || [],
+              mocks: o.mocks || [],
+              paceDays: o.paceDays || 8
+            });
+          }
+        }
+      } catch {}
+      return defaultState();
+    }
+
+    let state = loadState();
+    let expanded = {};
+    let calLimit = 25;
+
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function bucket(iso) { return iso < TODAY_ISO ? 'BACKLOG' : iso === TODAY_ISO ? 'TODAY' : 'UPCOMING'; }
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.add('hidden'), 2000);
+    }
+
+    function calcStats() {
+      let total = 0, solved = 0, doneSheets = 0, backlog = 0, today = 0, artD = 0, artT = 0, vocD = 0, vocT = 0;
+      const secs = {
+        QA: { label:'QA (Quantitative Aptitude)', s:0, t:0, cls:'fill-qa' },
+        VARC: { label:'VARC (Reading Comprehension)', s:0, t:0, cls:'fill-va' },
+        LRDI: { label:'LRDI (Reasoning & DI)', s:0, t:0, cls:'fill-lr' }
+      };
+      for (const s of state.sheets) {
+        total += s.total; solved += s.solved;
+        const rem = Math.max(0, s.total - s.solved);
+        if (rem === 0) doneSheets++;
+        const b = bucket(s.due);
+        if (b === 'BACKLOG') backlog += rem;
+        else if (b === 'TODAY') today += rem;
+        if (s.parts) {
+          secs.QA.t += s.parts.qaTotal; secs.QA.s += s.parts.qaDone;
+          secs.VARC.t += s.parts.rcTotal; secs.VARC.s += s.parts.rcDone;
+          secs.LRDI.t += s.parts.lrTotal; secs.LRDI.s += s.parts.lrDone;
+          artT += s.parts.artTotal; artD += s.parts.artDone;
+          vocT += s.parts.vocTotal; vocD += s.parts.vocDone;
+        } else if (secs[s.section]) {
+          secs[s.section].t += s.total; secs[s.section].s += s.solved;
+        } else {
+          secs.QA.t += s.total; secs.QA.s += s.solved;
+        }
+      }
+      let pTot = 0, pDone = 0;
+      PLANNER_RAW.forEach((d, di) => d[3].forEach((_, ti) => { pTot++; if (state.planDone[`${di}_${ti}`]) pDone++; }));
+      return { total, solved, left: Math.max(0, total - solved), doneSheets, backlog, today, artD, artT, vocD, vocT, secs, pTot, pDone };
+    }
+
+    function renderAll() {
+      const st = calcStats();
+      const examDays = Math.ceil((EXAM_DATE - new Date('2026-12-24T00:00:00')) / 86400000);
+      const pct = st.total ? (st.solved / st.total) * 100 : 0;
+
+      document.getElementById('examBadge').textContent = `${examDays} days left`;
+      document.getElementById('navSheetCount').textContent = state.sheets.length;
+      document.getElementById('kpiSolved').textContent = st.solved;
+      document.getElementById('kpiTotal').textContent = st.total;
+      document.getElementById('kpiBar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('kpiLeft').textContent = st.left;
+      document.getElementById('kpiSplit').textContent = `Backlog ${st.backlog} · Today ${st.today}`;
+      document.getElementById('kpiPct').textContent = `${pct.toFixed(0)}%`;
+      document.getElementById('kpiPlanStat').textContent = `${st.pDone}/${st.pTot} tasks · ${st.doneSheets}/${state.sheets.length} sheets`;
+      document.getElementById('dpmExtras').textContent = `DPM reading: ${st.artD}/${st.artT} articles · ${st.vocD}/${st.vocT} vocab & idioms`;
+
+      document.getElementById('sectionBars').innerHTML = Object.values(st.secs).map(x => {
+        const p = x.t ? (x.s / x.t) * 100 : 0;
+        return `<div>
+          <div class="row between fwrap" style="font-size:12px; margin-bottom:4px;">
+            <span style="font-weight:600;">${x.label}</span>
+            <span class="muted tnum">${x.s}/${x.t} (${x.t - x.s} left)</span>
+          </div>
+          <div class="track"><div class="fill ${x.cls}" style="width:${p.toFixed(1)}%"></div></div>
+        </div>`;
+      }).join('');
+
+      const pd = Number(state.paceDays) || 8;
+      document.getElementById('paceSlider').value = pd;
+      document.getElementById('paceDaysLbl').textContent = `${pd} days`;
+      document.getElementById('pacePerDay').textContent = st.left === 0 ? 0 : Math.ceil(st.left / pd);
+
+      const next = state.sheets.filter(s => s.solved < s.total).sort((a,b) => a.due.localeCompare(b.due)).slice(0, 3);
+      document.getElementById('nextList').innerHTML = !next.length
+        ? `<div class="soft muted">All uploaded sheets are done! Use "+ Add Sheet" for new drops.</div>`
+        : next.map(s => {
+          const b = bucket(s.due);
+          return `<div class="soft row between fwrap">
+            <div style="min-width:0; flex:1;">
+              <div class="row fwrap" style="gap:6px;">
+                <strong style="font-size:13px;">${esc(s.title)}</strong>
+                <span class="pill ${b==='BACKLOG'?'pill-backlog':b==='TODAY'?'pill-today':'pill-up'}">${b==='BACKLOG'?'Backlog':b==='TODAY'?'Today':s.dueLabel}</span>
+              </div>
+              <div class="muted">${esc(s.subtitle)}</div>
+            </div>
+            <div class="row">
+              <span class="tnum" style="font-size:12px; font-weight:600;">${s.total - s.solved} left</span>
+              <button class="btn-sm" onclick="addQs('${s.id}',5)">+5</button>
+            </div>
+          </div>`;
+        }).join('');
+
+      document.getElementById('missingWrap').innerHTML = MISSING.map((m, i) => {
+        const added = state.sheets.some(s => s.title.toLowerCase().includes(m.title.toLowerCase()));
+        return `<div class="row between fwrap" style="font-size:12px;">
+          <span class="muted">Missing: <strong style="color:var(--foreground,#0f172a);">${esc(m.title)}</strong> — ${esc(m.topic)}</span>
+          ${added ? `<span class="pill pill-done">Added</span>` : `<button class="btn-sm" onclick="addMissing(${i})">+ Add</button>`}
+        </div>`;
+      }).join('');
+
+      renderQuickTasks();
+      renderSheets();
+      renderCatchup();
+      renderMocks();
+      renderCalendar();
+      switchTab(state.tab || 'home', true);
+    }
+
+    function renderQuickTasks() {
+      const list = state.quickTasks || [];
+      document.getElementById('qtList').innerHTML = !list.length
+        ? `<div class="soft muted">No quick tasks added yet.</div>`
+        : list.map(t => `<div class="check-row between" style="align-items:center;">
+            <label class="row" style="flex:1; min-width:0; cursor:pointer;">
+              <input type="checkbox" ${t.done?'checked':''} onchange="toggleQt('${t.id}')" />
+              <span class="${t.done?'strike':''}" style="overflow-wrap:anywhere;">${esc(t.text)}</span>
+            </label>
+            <button class="btn-sm btn-danger" style="min-height:28px; padding:2px 8px;" onclick="delQt('${t.id}')">✕</button>
+          </div>`).join('');
+    }
+
+    function renderSheets() {
+      const f = state.filter || 'ALL';
+      document.querySelectorAll('#sheetFilters .fbtn').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+      const list = state.sheets.filter(s => {
+        const b = bucket(s.due);
+        if (f === 'ALL') return true;
+        if (f === 'BACKLOG') return b === 'BACKLOG';
+        if (f === 'TODAY') return b === 'TODAY';
+        if (f === 'UPCOMING') return b === 'UPCOMING';
+        if (f === 'DPM') return s.type === 'DPM';
+        if (f === 'PENDING') return s.solved < s.total;
+        if (['QA','VARC','LRDI'].includes(f)) return s.section === f || !!s.parts;
+        return true;
+      }).sort((a,b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
+
+      const tot = list.reduce((a,s) => a + s.total, 0);
+      const sol = list.reduce((a,s) => a + s.solved, 0);
+      document.getElementById('sheetSum').textContent = `${list.length} items · ${sol}/${tot} Qs`;
+
+      document.getElementById('sheetGrid').innerHTML = !list.length
+        ? `<div class="card muted" style="grid-column:1/-1; text-align:center;">No sheets match this filter.</div>`
+        : list.map(s => {
+          const rem = Math.max(0, s.total - s.solved);
+          const done = rem === 0;
+          const pct = s.total ? (s.solved / s.total) * 100 : 0;
+          const b = bucket(s.due);
+          const pCls = done ? 'pill-done' : b === 'BACKLOG' ? 'pill-backlog' : b === 'TODAY' ? 'pill-today' : 'pill-up';
+          const pTxt = done ? 'Done' : b === 'BACKLOG' ? `Backlog · ${s.dueLabel}` : b === 'TODAY' ? 'Today' : s.dueLabel;
+          const exp = !!expanded[s.id];
+          return `<div class="card col" style="gap:10px;">
+            <div class="row between" style="align-items:flex-start;">
+              <div style="min-width:0;">
+                <div class="row fwrap" style="gap:6px;">
+                  <h3>${esc(s.title)}</h3>
+                  <span class="pill ${pCls}">${esc(pTxt)}</span>
+                </div>
+                <div style="font-size:12px; margin-top:3px;">${esc(s.subtitle)}</div>
+                <div class="muted">${esc(s.meta)}</div>
+              </div>
+              <div class="row" style="gap:4px; flex-shrink:0;">
+                <button class="btn-sm" title="Edit" onclick="openEdit('${s.id}')">✎</button>
+                ${s.custom ? `<button class="btn-sm btn-danger" onclick="delSheet('${s.id}')">Del</button>` : ''}
+              </div>
+            </div>
+
+            <div>
+              <div class="row between tnum" style="font-size:12px; margin-bottom:4px;">
+                <span><strong>${s.solved}</strong> / ${s.total} solved</span>
+                <span class="muted">${done ? '100%' : rem + ' left'}</span>
+              </div>
+              <div class="track"><div class="fill ${done?'fill-ok':''}" style="width:${pct.toFixed(1)}%"></div></div>
+            </div>
+
+            <div class="row fwrap" style="gap:5px;">
+              <button class="btn-sm" onclick="addQs('${s.id}',-5)">-5</button>
+              <button class="btn-sm" onclick="addQs('${s.id}',-1)">-1</button>
+              <input type="number" min="0" max="${s.total}" value="${s.solved}" onchange="setQs('${s.id}',this.value)" style="width:54px; min-height:32px; text-align:center;" class="tnum" />
+              <button class="btn-sm" onclick="addQs('${s.id}',1)">+1</button>
+              <button class="btn-sm" onclick="addQs('${s.id}',5)">+5</button>
+              <button class="${done?'btn-sm':'btn-primary btn-sm'}" style="margin-left:auto;" onclick="setQs('${s.id}',${done?0:s.total})">${done?'Undo':'Done'}</button>
+            </div>
+
+            ${s.parts ? `<div style="border-top:1px solid var(--border,#e2e8f0); padding-top:6px;">
+              <button class="btn-sm" style="width:100%; display:flex; justify-content:space-between; background:transparent; border:none; padding:4px 0; color:var(--primary,#2563eb);" onclick="toggleExp('${s.id}')">
+                <span>${exp?'Hide':'Show'} DPM breakdown</span><span>${exp?'▲':'▼'}</span>
+              </button>
+              ${exp ? `<div class="col" style="gap:5px; margin-top:4px;">
+                ${pRow(s.id,'rc','RC Passage',s.parts.rcDone,s.parts.rcTotal)}
+                ${pRow(s.id,'qa','QA Mixed',s.parts.qaDone,s.parts.qaTotal)}
+                ${pRow(s.id,'lr','LR Puzzle + Rev',s.parts.lrDone,s.parts.lrTotal)}
+                ${pRow(s.id,'art','Articles',s.parts.artDone,s.parts.artTotal)}
+                ${pRow(s.id,'voc','Vocab & Idioms',s.parts.vocDone,s.parts.vocTotal)}
+              </div>` : ''}
+            </div>` : ''}
+
+            <div class="row" style="border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
+              <label class="muted row" style="gap:4px; white-space:nowrap;">Wrong
+                <input type="number" min="0" value="${s.errors||0}" onchange="setMeta('${s.id}','errors',Number(this.value)||0)" style="width:46px; min-height:30px; text-align:center; padding:2px 4px;" class="tnum" />
+              </label>
+              <input type="text" placeholder="Notes / Q#s to revisit..." value="${esc(s.notes||'')}" onchange="setMeta('${s.id}','notes',this.value)" style="flex:1; min-width:0; min-height:30px; padding:2px 8px;" />
+            </div>
+          </div>`;
+        }).join('');
+    }
+
+    function pRow(id, key, lbl, d, t) {
+      return `<div class="soft row between" style="padding:6px 9px; font-size:12px;">
+        <span>${lbl}</span>
+        <div class="row tnum" style="gap:5px;">
+          <button class="btn-sm" style="min-height:26px; padding:0 8px;" onclick="bumpPart('${id}','${key}',-1)">-</button>
+          <span style="min-width:40px; text-align:center;">${d}/${t}</span>
+          <button class="btn-sm" style="min-height:26px; padding:0 8px;" onclick="bumpPart('${id}','${key}',1)">+</button>
+          <button class="btn-sm" style="min-height:26px; padding:0 7px;" onclick="bumpPart('${id}','${key}',${t})">All</button>
+        </div>
+      </div>`;
+    }
+
+    function renderCatchup() {
+      let tot = 0, done = 0;
+      document.getElementById('catchGrid').innerHTML = CATCHUP.map(d => {
+        let dd = 0;
+        d.blocks.forEach(b => { tot++; if (state.sprintDone[b.id]) { done++; dd++; } });
+        return `<div class="card col" style="gap:8px;">
+          <div class="row between fwrap">
+            <div>
+              <h3>${esc(d.date)}</h3>
+              <div class="muted">${esc(d.note)}</div>
+            </div>
+            <span class="pill ${dd===d.blocks.length?'pill-done':''} tnum">${d.qs} Qs</span>
+          </div>
+          <div class="col" style="gap:6px;">
+            ${d.blocks.map(b => {
+              const ck = !!state.sprintDone[b.id];
+              return `<label class="check-row">
+                <input type="checkbox" ${ck?'checked':''} onchange="toggleSprint('${b.id}')" />
+                <span class="${ck?'strike':''}"><span class="muted">[${esc(b.t)}]</span> ${esc(b.l)}</span>
+              </label>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('');
+      if (state.planSub === 'catch') document.getElementById('planSubStat').textContent = `${done} / ${tot} blocks done`;
+    }
+
+    function renderMocks() {
+      const mks = (state.mocks || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+      document.getElementById('mockCount').textContent = mks.length;
+      if (state.planSub === 'mock') document.getElementById('planSubStat').textContent = `${mks.length} / 67 mocks logged`;
+      if (!mks.length) {
+        document.getElementById('mkAvg').textContent = 'Avg: — · Best: —';
+        document.getElementById('mkChart').innerHTML = `<div class="soft muted">Log your first mock score to see a simple trend line here.</div>`;
+        document.getElementById('mkList').innerHTML = '';
+        return;
+      }
+      const vals = mks.map(m => m.total);
+      document.getElementById('mkAvg').textContent = `Avg: ${(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1)} · Best: ${Math.max(...vals)}`;
+      const W = 380, H = 130, pad = 26, minV = Math.min(...vals, 0), maxV = Math.max(...vals, minV + 20);
+      const pts = mks.map((m, i) => ({ x: mks.length===1 ? W/2 : pad + (i/(mks.length-1))*(W-pad*2), y: H-22-((m.total-minV)/(maxV-minV))*(H-44), m }));
+      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      document.getElementById('mkChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:440px; display:block;">
+        ${pts.length>1?`<polyline fill="none" stroke="var(--primary,#2563eb)" stroke-width="2.5" points="${poly}" />`:''}
+        ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="var(--primary,#2563eb)" />
+          <text x="${p.x.toFixed(1)}" y="${(p.y-8).toFixed(1)}" text-anchor="middle" fill="var(--foreground,#0f172a)" font-size="12" font-weight="700">${p.m.total}</text>
+          <text x="${p.x.toFixed(1)}" y="${H-5}" text-anchor="middle" fill="var(--muted-foreground,#64748b)" font-size="12">${esc(p.m.date.slice(5))}</text>`).join('')}
+      </svg>`;
+      document.getElementById('mkList').innerHTML = mks.slice().reverse().map(m => `<div class="card col" style="gap:4px;">
+        <div class="row between">
+          <strong>${esc(m.name)} <span class="muted" style="font-weight:400;">· ${esc(m.date)}</span></strong>
+          <div class="row">
+            <span class="pill tnum">${m.total}</span>
+            <button class="btn-sm btn-danger" style="min-height:28px; padding:2px 8px;" onclick="delMock('${m.id}')">✕</button>
+          </div>
+        </div>
+        <div class="muted tnum">SA: ${m.sa} · MCQ: ${m.mcq} · VA: ${m.va}</div>
+        ${m.note ? `<div style="font-size:12px;">${esc(m.note)}</div>` : ''}
+      </div>`).join('');
+    }
+
+    function renderCalendar() {
+      const q = (document.getElementById('calSearch').value || '').trim().toLowerCase();
+      const ph = document.getElementById('calPhase').value;
+      const tg = document.getElementById('calTag').value;
+      const out = [];
+      PLANNER_RAW.forEach(([date, hrs, phaseNum, items], di) => {
+        if (ph !== 'ALL' && String(phaseNum) !== ph) return;
+        const matched = [];
+        items.forEach(([tag, text], ti) => {
+          if (tg !== 'ALL' && tag !== tg) return;
+          if (q && !(date.toLowerCase().includes(q) || tag.toLowerCase().includes(q) || text.toLowerCase().includes(q))) return;
+          matched.push({ ti, tag, text, done: !!state.planDone[`${di}_${ti}`] });
+        });
+        if (matched.length) out.push({ di, date, hrs, phaseNum, matched });
+      });
+      document.getElementById('calShown').textContent = `Showing ${Math.min(calLimit, out.length)} of ${out.length} days`;
+      document.getElementById('calList').innerHTML = out.slice(0, calLimit).map(d => {
+        const isToday = d.date === TODAY_LABEL;
+        const dn = d.matched.filter(i => i.done).length;
+        return `<div id="cd-${d.di}" class="card col" style="gap:8px; ${isToday?'border-color:var(--primary,#2563eb);':''}">
+          <div class="row between fwrap">
+            <div class="row fwrap" style="gap:6px;">
+              <h3>${esc(d.date)}</h3>
+              ${isToday?`<span class="pill pill-up">Today</span>`:''}
+              <span class="muted">Phase ${d.phaseNum} · ${d.hrs}h</span>
+            </div>
+            <span class="muted tnum">${dn}/${d.matched.length}</span>
+          </div>
+          <div class="col" style="gap:5px;">
+            ${d.matched.map(it => `<label class="check-row">
+              <input type="checkbox" ${it.done?'checked':''} onchange="togglePlan('${d.di}_${it.ti}')" />
+              <span class="tag">${esc(it.tag)}</span>
+              <span class="${it.done?'strike':''}">${esc(it.text)}</span>
+            </label>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+      document.getElementById('calMoreWrap').classList.toggle('hidden', out.length <= calLimit);
+    }
+
+    // Actions
+    function addQs(id, d) { const s = state.sheets.find(x => x.id === id); if (s) setQs(id, s.solved + d); }
+    function setQs(id, v) {
+      const s = state.sheets.find(x => x.id === id); if (!s) return;
+      const c = Math.max(0, Math.min(s.total, parseInt(v, 10) || 0));
+      s.solved = c;
+      if (s.parts) {
+        if (c === 0) { s.parts.rcDone = 0; s.parts.qaDone = 0; s.parts.lrDone = 0; }
+        else if (c === s.total) { s.parts.rcDone = s.parts.rcTotal; s.parts.qaDone = s.parts.qaTotal; s.parts.lrDone = s.parts.lrTotal; s.parts.artDone = s.parts.artTotal; s.parts.vocDone = s.parts.vocTotal; }
+        else { let r = c; s.parts.rcDone = Math.min(s.parts.rcTotal, r); r -= s.parts.rcDone; s.parts.qaDone = Math.min(s.parts.qaTotal, r); r -= s.parts.qaDone; s.parts.lrDone = Math.min(s.parts.lrTotal, r); }
+      }
+      save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+    }
+    function toggleExp(id) { expanded[id] = !expanded[id]; renderSheets(); }
+    function bumpPart(id, k, d) {
+      const s = state.sheets.find(x => x.id === id); if (!s || !s.parts) return;
+      const dk = k + 'Done', tk = k + 'Total';
+      s.parts[dk] = d === s.parts[tk] ? (s.parts[dk] === s.parts[tk] ? 0 : s.parts[tk]) : Math.max(0, Math.min(s.parts[tk], s.parts[dk] + d));
+      if (['rc','qa','lr'].includes(k)) s.solved = s.parts.rcDone + s.parts.qaDone + s.parts.lrDone;
+      save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+    }
+    function setMeta(id, k, v) { const s = state.sheets.find(x => x.id === id); if (s) { s[k] = v; save(); } }
+    function delSheet(id) { state.sheets = state.sheets.filter(x => x.id !== id); save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } toast('Removed'); }
+    function addMissing(i) {
+      const m = MISSING[i]; if (!m) return;
+      const obj = { id:'c_'+Date.now(), title:m.title, subtitle:m.topic, type:m.type, section:m.section, total:m.total, solved:0, due:m.due, dueLabel:m.due.slice(5), meta:`${m.total} Qs`, notes:'', errors:0, custom:true };
+      if (m.type === 'DPM') obj.parts = { rcTotal:4, rcDone:0, qaTotal:40, qaDone:0, lrTotal:34, lrDone:0, artTotal:5, artDone:0, vocTotal:24, vocDone:0 };
+      state.sheets.push(obj); save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } toast(`Added ${m.title}`);
+    }
+    function toggleQt(id) { const t = state.quickTasks.find(x => x.id === id); if (t) { t.done = !t.done; save(); renderQuickTasks(); } }
+    function delQt(id) { state.quickTasks = state.quickTasks.filter(x => x.id !== id); save(); renderQuickTasks(); }
+    function toggleSprint(id) { state.sprintDone[id] = !state.sprintDone[id]; save(); renderCatchup(); }
+    function togglePlan(k) { state.planDone[k] = !state.planDone[k]; save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } }
+    function delMock(id) { state.mocks = state.mocks.filter(x => x.id !== id); save(); renderMocks(); }
+
+    function switchTab(t, skip) {
+      state.tab = t; if (!skip) save();
+      document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + t).classList.remove('hidden');
+      document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    }
+    function setPlanSub(sub) {
+      state.planSub = sub; save();
+      const c = sub === 'catch';
+      document.getElementById('subCatch').classList.toggle('hidden', !c);
+      document.getElementById('subMock').classList.toggle('hidden', c);
+      document.getElementById('subBtnCatch').className = c ? 'btn-primary btn-sm' : 'btn-sm';
+      document.getElementById('subBtnMock').className = !c ? 'btn-primary btn-sm' : 'btn-sm';
+      renderCatchup(); renderMocks();
+    }
+
+    // Bindings
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { switchTab(b.dataset.tab); window.scrollTo(0, 0); }));
+    document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.goto)));
+    document.querySelectorAll('#sheetFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.f; save(); renderSheets(); }));
+    document.getElementById('paceSlider').addEventListener('input', e => { state.paceDays = Number(e.target.value); save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } });
+    document.getElementById('subBtnCatch').addEventListener('click', () => setPlanSub('catch'));
+    document.getElementById('subBtnMock').addEventListener('click', () => setPlanSub('mock'));
+
+    document.getElementById('btnQtAdd').addEventListener('click', () => {
+      const i = document.getElementById('qtInput'), txt = i.value.trim(); if (!txt) return;
+      state.quickTasks.unshift({ id:'q_'+Date.now(), text:txt, done:false }); i.value = ''; save(); renderQuickTasks();
+    });
+    document.getElementById('qtInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnQtAdd').click(); });
+
+    document.getElementById('btnMkAdd').addEventListener('click', () => {
+      const name = document.getElementById('mkName').value.trim(); if (!name) { toast('Enter mock name'); return; }
+      const date = document.getElementById('mkDate').value || TODAY_ISO;
+      const sa = Number(document.getElementById('mkSA').value)||0, mcq = Number(document.getElementById('mkMCQ').value)||0, va = Number(document.getElementById('mkVA').value)||0;
+      const note = document.getElementById('mkNote').value.trim();
+      state.mocks.push({ id:'m_'+Date.now(), name, date, sa, mcq, va, total:sa+mcq+va, note });
+      ['mkName','mkSA','mkMCQ','mkVA','mkNote'].forEach(id => document.getElementById(id).value = '');
+      save(); renderMocks(); toast('Mock saved');
+    });
+
+    ['calSearch','calPhase','calTag'].forEach(id => document.getElementById(id).addEventListener(id==='calSearch'?'input':'change', () => { calLimit = 25; renderCalendar(); }));
+    document.getElementById('btnCalMore').addEventListener('click', () => { calLimit += 35; renderCalendar(); });
+    document.getElementById('btnCalToday').addEventListener('click', () => {
+      document.getElementById('calSearch').value = ''; document.getElementById('calPhase').value = 'ALL'; document.getElementById('calTag').value = 'ALL';
+      calLimit = 25; renderCalendar();
+      setTimeout(() => { const el = document.getElementById('cd-3'); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
+    });
+
+    // Simple Timer
+    let tTot = 50*60, tLeft = 50*60, tH = null, tLbl = 'QA / LR Test (50 min)';
+    function syncTimer() {
+      document.getElementById('timerDisplay').textContent = `${String(Math.floor(tLeft/60)).padStart(2,'0')}:${String(tLeft%60).padStart(2,'0')}`;
+      document.getElementById('timerLabel').textContent = tLbl;
+      document.getElementById('timerFill').style.width = `${tTot?(tLeft/tTot)*100:0}%`;
+    }
+    document.getElementById('btnTimerToggle').addEventListener('click', () => document.getElementById('timerBox').classList.toggle('hidden'));
+    document.querySelectorAll('.tpreset').forEach(b => b.addEventListener('click', () => {
+      clearInterval(tH); tH = null; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden');
+      document.querySelectorAll('.tpreset').forEach(x => x.classList.remove('active')); b.classList.add('active');
+      tTot = Number(b.dataset.min)*60; tLeft = tTot; tLbl = b.dataset.lbl; syncTimer();
+    }));
+    document.getElementById('btnTimerStart').addEventListener('click', () => {
+      if (tH) return; document.getElementById('btnTimerStart').classList.add('hidden'); document.getElementById('btnTimerPause').classList.remove('hidden');
+      tH = setInterval(() => { tLeft--; syncTimer(); if (tLeft <= 0) { clearInterval(tH); tH = null; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden'); toast('Timer finished!'); tLeft = tTot; syncTimer(); } }, 1000);
+    });
+    document.getElementById('btnTimerPause').addEventListener('click', () => { clearInterval(tH); tH = null; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden'); });
+    document.getElementById('btnTimerReset').addEventListener('click', () => { clearInterval(tH); tH = null; tLeft = tTot; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden'); syncTimer(); });
+
+    // Modals
+    const addM = document.getElementById('addModal'), editM = document.getElementById('editModal'), bakM = document.getElementById('backupModal');
+    document.getElementById('btnAddOpen').addEventListener('click', () => addM.classList.remove('hidden'));
+    document.getElementById('btnAddClose').addEventListener('click', () => addM.classList.add('hidden'));
+    document.getElementById('btnAddCancel').addEventListener('click', () => addM.classList.add('hidden'));
+    document.getElementById('newType').addEventListener('change', e => { if (e.target.value==='DPM') { document.getElementById('newSection').value='MIXED'; document.getElementById('newTotal').value=78; } });
+    document.getElementById('btnAddSave').addEventListener('click', () => {
+      const title = document.getElementById('newTitle').value.trim(); if (!title) { toast('Enter a title'); return; }
+      const type = document.getElementById('newType').value, section = document.getElementById('newSection').value;
+      const total = Math.max(1, parseInt(document.getElementById('newTotal').value, 10)||1);
+      const due = document.getElementById('newDate').value || TODAY_ISO, topic = document.getElementById('newTopic').value.trim() || `${type} · ${section}`;
+      const item = { id:'c_'+Date.now(), title, subtitle:topic, type, section, total, solved:0, due, dueLabel:due.slice(5), meta:`${total} Qs`, notes:'', errors:0, custom:true };
+      if (type==='DPM') { const qt=Math.min(40,total), lt=Math.max(0,Math.min(34,total-qt)), rt=Math.max(0,total-qt-lt); item.parts={rcTotal:rt,rcDone:0,qaTotal:qt,qaDone:0,lrTotal:lt,lrDone:0,artTotal:5,artDone:0,vocTotal:24,vocDone:0}; }
+      state.sheets.push(item); save(); addM.classList.add('hidden'); document.getElementById('newTitle').value=''; document.getElementById('newTopic').value=''; renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } toast(`Added ${title}`);
+    });
+
+    function openEdit(id) {
+      const s = state.sheets.find(x => x.id === id); if (!s) return;
+      document.getElementById('editId').value = s.id; document.getElementById('editTitle').value = s.title;
+      document.getElementById('editSub').value = s.subtitle; document.getElementById('editTotal').value = s.total;
+      document.getElementById('editDue').value = s.due; editM.classList.remove('hidden');
+    }
+    document.getElementById('btnEditClose').addEventListener('click', () => editM.classList.add('hidden'));
+    document.getElementById('btnEditCancel').addEventListener('click', () => editM.classList.add('hidden'));
+    document.getElementById('btnEditSave').addEventListener('click', () => {
+      const s = state.sheets.find(x => x.id === document.getElementById('editId').value); if (!s) return;
+      s.title = document.getElementById('editTitle').value.trim() || s.title;
+      s.subtitle = document.getElementById('editSub').value.trim() || s.subtitle;
+      s.total = Math.max(1, parseInt(document.getElementById('editTotal').value, 10)||s.total);
+      s.solved = Math.min(s.solved, s.total);
+      const nd = document.getElementById('editDue').value; if (nd) { s.due = nd; s.dueLabel = nd.slice(5); }
+      save(); editM.classList.add('hidden'); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } toast('Saved');
+    });
+
+    document.getElementById('btnBackupOpen').addEventListener('click', () => bakM.classList.remove('hidden'));
+    document.getElementById('btnBackupClose').addEventListener('click', () => bakM.classList.add('hidden'));
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const b = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+      const u = URL.createObjectURL(b), a = document.createElement('a'); a.href=u; a.download='ipmat_planner_backup.json'; a.click(); URL.revokeObjectURL(u); toast('Backup exported');
+    });
+    document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
+    document.getElementById('fileImport').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = () => { try { const p = JSON.parse(r.result); if (!Array.isArray(p.sheets)) throw 0; state = Object.assign(defaultState(), p); save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } toast('Backup restored'); } catch { toast('Invalid file'); } };
+      r.readAsText(f); e.target.value = '';
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (confirm('Reset all progress back to 0?')) { state = defaultState(); save(); renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } toast('Reset done'); }
+    });
+
+    setPlanSub(state.planSub || 'catch');
+    syncTimer();
+    renderAll();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+  </script>
+</body>
+</html>
