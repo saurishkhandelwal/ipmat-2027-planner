@@ -190,7 +190,16 @@
       white-space: nowrap;
     }
     @media (min-width: 760px) { .toast { bottom: 20px; } }
-    .divider { height: 1px; background: var(--border, #e2e8f0); width: 100%; }
+    .chip-doubt {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--warning, #d97706);
+      color: var(--warning, #d97706);
+      background: transparent; cursor: pointer;
+    }
+    .chip-doubt:hover { opacity: 0.78; }
+        .divider { height: 1px; background: var(--border, #e2e8f0); width: 100%; }
   </style>
 </head>
 <body>
@@ -326,6 +335,15 @@
           <div id="qtList" class="col" style="gap:6px;"></div>
         </div>
       </div>
+
+      <!-- Doubts Summary Card -->
+      <div class="card col" style="gap:8px;">
+        <div class="row between fwrap">
+          <h2>Doubt Questions to Ask</h2>
+          <span class="pill tnum" id="ovDoubtCount">0 doubts</span>
+        </div>
+        <div id="ovDoubtList" class="col" style="gap:6px;"></div>
+      </div>
     </section>
 
     <!-- TAB 2: SHEETS -->
@@ -341,6 +359,7 @@
           <button data-f="LRDI" class="fbtn btn-sm">LRDI</button>
           <button data-f="DPM" class="fbtn btn-sm">DPMs</button>
           <button data-f="PENDING" class="fbtn btn-sm">Unfinished</button>
+          <button data-f="DOUBTS" class="fbtn btn-sm">Doubts</button>
         </div>
         <span id="sheetSum" class="muted tnum">13 items · 746 Qs</span>
       </div>
@@ -567,9 +586,10 @@
     ];
 
     const MISSING = [
-      { title:'DPM 4', type:'DPM', section:'MIXED', total:78, due:'2026-12-24', topic:'Thu 24 Dec DPM (not uploaded)' },
       { title:'QA Class 05', type:'Class Sheet', section:'QA', total:50, due:'2026-12-25', topic:'Time, Speed, Distance & Work (Fri 25 Dec)' }
     ];
+
+    const DPM_ARTICLES = {"dpm_1":["Article 1 – The Guardian – \"Parasite review – searing satire of a family at war with the rich\"","Article 2 – The Hindu (4 Dec) – \"Unequal progress: On India and the UNDP 2026 Human Development Report\"","Article 3 – Aeon – \"The whole of capitalism\" by Sven Beckert","Article 4 – Aeon – \"What was coding?\" by Samuel Arbesman","Article 5 – The Hindu – \"The Constitution was meant to interrogate relationships of power: Gautam Bhatia\""],"dpm_2":["Article 1 – Aeon – \"The people's economist\" by Roger Backhouse","Article 2 – The Hindu (8 Dec) – \"Avoidable tragedy: on Odisha's hooch tragedy\"","Article 3 – The Hindu (7 Dec) – \"Triple threat: On growth and a trifecta of challenges\"","Article 4 – The Hindu (10 Dec) – \"Stop the spread: on the Nipah cases in Telangana\"","Article 5 – Aeon – \"Our vital systems\" by Nathalie Pettorelli"],"dpm_3":["Article 1 – The Hindu (14 Dec) – \"Ports in a storm: on Sagarmala 2.0\"","Article 2 – The Hindu (9 Dec) – \"Seizing the opportunity: on India's trade deals\"","Article 3 – Aeon – \"Friendship is about loyalty, not laws. Should it be policed?\" by Leah Plunkett","Article 4 – The Hindu (5 Dec) – \"Formidable summer: on India and El Niño impact\"","Article 5 – The Hindu (7 Dec) – \"Covenant of water: on India, Bangladesh and the Ganga Water Treaty\""],"dpm_5":["Article 1 – HistoryExtra – \"Why did Vincent van Gogh cut off his ear?\" by Bernadette Murphy","Article 2 – The Hindu (11 Dec) – \"Turbulent skies: on the SpiceJet crisis\"","Article 3 – The Hindu (14 Dec) – \"New road map: on delimitation assent\"","Article 4 – Aeon – \"The empty brain\" by Robert Epstein","Article 5 – Aeon – \"Structural limits: AI is a good scientific tool – no more, but also no less\" by Gregor Greslehner"]};
 
     const CATCHUP = [
       { date:'Thu, 24 Dec (Today)', qs:100, note:'Updated classes: QA 04 + VA 03 (10 AM–1 PM)', blocks:[
@@ -628,6 +648,7 @@
         empDone: {},
         essQs: {},
         empQs: {},
+        bookDoubts: {},
         ovScope: 'ALL',
         quickTasks: [],
         mocks: [],
@@ -824,7 +845,112 @@
       renderMocks();
       renderCalendar();
       if (typeof BOOKS_DATA !== 'undefined') renderBooks();
+      if (typeof BOOKS_DATA !== 'undefined') renderDoubtsSummary();
       switchTab(state.tab || 'home', true);
+    }
+
+    // ---- DOUBT QUESTION HELPERS & DPM ARTICLES ----
+    let expandedArts = {};
+    function normDoubtList(raw) {
+      return raw.split(/[,;\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean).map(tok => {
+        if (/^\d+[A-Z]?$/.test(tok)) return 'Q' + tok;
+        return tok.replace(/^QUESTION/i, 'Q').slice(0, 14);
+      });
+    }
+    function addSheetDoubt(id) {
+      const inp = document.getElementById('dinp-' + id);
+      if (!inp) return;
+      const toks = normDoubtList(inp.value);
+      if (!toks.length) return;
+      const s = state.sheets.find(x => x.id === id);
+      if (!s) return;
+      s.doubts = Array.isArray(s.doubts) ? s.doubts : [];
+      toks.forEach(t => { if (!s.doubts.includes(t)) s.doubts.push(t); });
+      inp.value = ''; save(); renderAll(); toast(`Added ${toks.join(', ')}`);
+    }
+    function remSheetDoubt(id, q) {
+      const s = state.sheets.find(x => x.id === id);
+      if (!s || !Array.isArray(s.doubts)) return;
+      s.doubts = s.doubts.filter(x => x !== q);
+      save(); renderAll();
+    }
+    function addBookDoubt(key) {
+      const inp = document.getElementById('bdinp-' + key);
+      if (!inp) return;
+      const toks = normDoubtList(inp.value);
+      if (!toks.length) return;
+      state.bookDoubts = state.bookDoubts || {};
+      const cur = Array.isArray(state.bookDoubts[key]) ? state.bookDoubts[key] : [];
+      toks.forEach(t => { if (!cur.includes(t)) cur.push(t); });
+      state.bookDoubts[key] = cur;
+      inp.value = ''; save(); renderAll(); toast(`Added ${toks.join(', ')}`);
+    }
+    function remBookDoubt(key, q) {
+      if (!state.bookDoubts || !Array.isArray(state.bookDoubts[key])) return;
+      state.bookDoubts[key] = state.bookDoubts[key].filter(x => x !== q);
+      if (!state.bookDoubts[key].length) delete state.bookDoubts[key];
+      save(); renderAll();
+    }
+    function getArtTitles(s) {
+      return DPM_ARTICLES[s.id] || Array.from({length: s.parts ? s.parts.artTotal : 5}, (_, i) => `Article ${i + 1}`);
+    }
+    function getArtChecks(s) {
+      const tot = s.parts ? s.parts.artTotal : 5;
+      if (!Array.isArray(s.artChecks) || s.artChecks.length !== tot) {
+        const done = s.parts ? (s.parts.artDone || 0) : 0;
+        s.artChecks = Array.from({length: tot}, (_, i) => i < done);
+      }
+      return s.artChecks;
+    }
+    function toggleArtIdx(id, idx) {
+      const s = state.sheets.find(x => x.id === id);
+      if (!s || !s.parts) return;
+      const arr = getArtChecks(s);
+      arr[idx] = !arr[idx];
+      s.parts.artDone = arr.filter(Boolean).length;
+      save(); renderAll();
+    }
+    function setArtCount(id, val) {
+      const s = state.sheets.find(x => x.id === id);
+      if (!s || !s.parts) return;
+      const tot = s.parts.artTotal;
+      const c = Math.max(0, Math.min(tot, parseInt(val, 10) || 0));
+      s.artChecks = Array.from({length: tot}, (_, i) => i < c);
+      s.parts.artDone = c;
+      save(); renderAll();
+    }
+    function toggleArtExp(id) { expandedArts[id] = !expandedArts[id]; renderSheets(); }
+
+    function renderDoubtsSummary() {
+      const rows = [];
+      let total = 0;
+      state.sheets.forEach(s => {
+        if (Array.isArray(s.doubts) && s.doubts.length) {
+          total += s.doubts.length;
+          rows.push({ label: s.title, type: 'sheet', id: s.id, doubts: s.doubts });
+        }
+      });
+      Object.entries(state.bookDoubts || {}).forEach(([k, arr]) => {
+        if (Array.isArray(arr) && arr.length) {
+          total += arr.length;
+          let lbl = k;
+          if (k.startsWith('QA_')) lbl = 'Essential QA SD-' + k.slice(3);
+          else if (k.startsWith('VA_')) lbl = 'Essential VA SD-' + k.slice(3);
+          else {
+            BOOKS_DATA.empower.forEach(bk => bk[4].forEach(ch => { if (ch[0] === k) lbl = `${bk[2]} ${ch[1]}: ${ch[2]}`; }));
+          }
+          rows.push({ label: lbl, type: 'book', id: k, doubts: arr });
+        }
+      });
+      document.getElementById('ovDoubtCount').textContent = `${total} doubt${total===1?'':'s'}`;
+      document.getElementById('ovDoubtList').innerHTML = !rows.length
+        ? `<div class="soft muted">No doubt questions marked yet. Add exact Q#s inside any Sheet, DPM, or Book card.</div>`
+        : rows.map(r => `<div class="soft row between fwrap" style="gap:6px;">
+            <strong style="font-size:12px;">${esc(r.label)}</strong>
+            <div class="row fwrap" style="gap:4px;">
+              ${r.doubts.map(q => `<button type="button" class="chip-doubt" title="Tap to remove when resolved" onclick="${r.type==='sheet'?`remSheetDoubt('${r.id}','${esc(q)}')`:`remBookDoubt('${r.id}','${esc(q)}')`}">${esc(q)} ×</button>`).join('')}
+            </div>
+          </div>`).join('');
     }
 
     function renderQuickTasks() {
@@ -851,6 +977,7 @@
         if (f === 'UPCOMING') return b === 'UPCOMING';
         if (f === 'DPM') return s.type === 'DPM';
         if (f === 'PENDING') return s.solved < s.total;
+        if (f === 'DOUBTS') return Array.isArray(s.doubts) && s.doubts.length > 0;
         if (['QA','VARC','LRDI'].includes(f)) return s.section === f || !!s.parts;
         return true;
       }).sort((a,b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title));
@@ -902,24 +1029,63 @@
               <button class="${done?'btn-sm':'btn-primary btn-sm'}" style="margin-left:auto;" onclick="setQs('${s.id}',${done?0:s.total})">${done?'Undo':'Done'}</button>
             </div>
 
-            ${s.parts ? `<div style="border-top:1px solid var(--border,#e2e8f0); padding-top:6px;">
-              <button class="btn-sm" style="width:100%; display:flex; justify-content:space-between; background:transparent; border:none; padding:4px 0; color:var(--primary,#2563eb);" onclick="toggleExp('${s.id}')">
-                <span>${exp?'Hide':'Show'} DPM breakdown</span><span>${exp?'▲':'▼'}</span>
-              </button>
-              ${exp ? `<div class="col" style="gap:5px; margin-top:4px;">
-                ${pRow(s.id,'rc','RC Passage',s.parts.rcDone,s.parts.rcTotal)}
-                ${pRow(s.id,'qa','QA Mixed',s.parts.qaDone,s.parts.qaTotal)}
-                ${pRow(s.id,'lr','LR Puzzle + Rev',s.parts.lrDone,s.parts.lrTotal)}
-                ${pRow(s.id,'art','Articles',s.parts.artDone,s.parts.artTotal)}
-                ${pRow(s.id,'voc','Vocab & Idioms',s.parts.vocDone,s.parts.vocTotal)}
-              </div>` : ''}
-            </div>` : ''}
+            ${s.parts ? (() => {
+              const artChecks = getArtChecks(s);
+              const artTitles = getArtTitles(s);
+              const artD = artChecks.filter(Boolean).length;
+              const artT = artChecks.length;
+              const artPct = artT ? (artD / artT) * 100 : 0;
+              const aExp = !!expandedArts[s.id];
+              return `
+              <div class="soft col" style="gap:7px; padding:9px 11px;">
+                <div class="row between fwrap" style="gap:6px;">
+                  <strong style="font-size:12px;">Articles Read: <span class="tnum">${artD}/${artT}</span></strong>
+                  <div class="row tnum" style="gap:4px;">
+                    <button class="btn-sm" style="min-height:26px; padding:0 7px;" onclick="setArtCount('${s.id}', ${artD - 1})">-</button>
+                    <input type="number" min="0" max="${artT}" value="${artD}" onchange="setArtCount('${s.id}', this.value)" style="width:38px; min-height:26px; text-align:center; padding:1px;" />
+                    <button class="btn-sm" style="min-height:26px; padding:0 7px;" onclick="setArtCount('${s.id}', ${artD + 1})">+</button>
+                    <button class="btn-sm" style="min-height:26px; padding:0 8px;" onclick="setArtCount('${s.id}', ${artD===artT?0:artT})">${artD===artT?'Undo':'All'}</button>
+                    <button class="btn-sm" style="min-height:26px; padding:0 8px;" onclick="toggleArtExp('${s.id}')">${aExp?'Hide':'Titles'}</button>
+                  </div>
+                </div>
+                <div class="track" style="height:6px;"><div class="fill ${artD===artT?'fill-ok':'fill-va'}" style="width:${artPct.toFixed(0)}%"></div></div>
+                ${aExp ? `<div class="col" style="gap:4px; margin-top:2px;">
+                  ${artTitles.map((at, idx) => `<label class="check-row" style="padding:6px 8px; background:var(--card,#fff); align-items:flex-start;">
+                    <input type="checkbox" ${artChecks[idx]?'checked':''} onchange="toggleArtIdx('${s.id}', ${idx})" />
+                    <span class="${artChecks[idx]?'strike':''}" style="line-height:1.35;">${esc(at)}</span>
+                  </label>`).join('')}
+                </div>` : ''}
+              </div>
+              <div style="border-top:1px solid var(--border,#e2e8f0); padding-top:4px;">
+                <button class="btn-sm" style="width:100%; display:flex; justify-content:space-between; background:transparent; border:none; padding:4px 0; color:var(--primary,#2563eb);" onclick="toggleExp('${s.id}')">
+                  <span>${exp?'Hide':'Show'} Q breakdown (RC / QA / LR / Vocab)</span><span>${exp?'▲':'▼'}</span>
+                </button>
+                ${exp ? `<div class="col" style="gap:5px; margin-top:4px;">
+                  ${pRow(s.id,'rc','RC Passage Qs',s.parts.rcDone,s.parts.rcTotal)}
+                  ${pRow(s.id,'qa','QA Mixed Qs',s.parts.qaDone,s.parts.qaTotal)}
+                  ${pRow(s.id,'lr','LR Puzzle + Rev Qs',s.parts.lrDone,s.parts.lrTotal)}
+                  ${pRow(s.id,'voc','Vocab & Idioms',s.parts.vocDone,s.parts.vocTotal)}
+                </div>` : ''}
+              </div>`;
+            })() : ''}
 
-            <div class="row" style="border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
+            <!-- Doubt Questions Tracker -->
+            <div class="col" style="gap:5px; border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
+              <div class="row" style="gap:6px;">
+                <input id="dinp-${s.id}" type="text" placeholder="Doubt Q# (e.g. 12, 27, 45)..." onkeydown="if(event.key==='Enter')addSheetDoubt('${s.id}')" style="flex:1; min-width:0; min-height:30px; padding:2px 8px;" />
+                <button class="btn-sm" style="min-height:30px; padding:2px 10px;" onclick="addSheetDoubt('${s.id}')">+ Doubt</button>
+              </div>
+              ${Array.isArray(s.doubts) && s.doubts.length ? `<div class="row fwrap" style="gap:4px;">
+                <span class="muted" style="font-weight:600;">Doubts:</span>
+                ${s.doubts.map(q => `<button type="button" class="chip-doubt" title="Tap to remove" onclick="remSheetDoubt('${s.id}','${esc(q)}')">${esc(q)} ×</button>`).join('')}
+              </div>` : ''}
+            </div>
+
+            <div class="row" style="padding-top:2px;">
               <label class="muted row" style="gap:4px; white-space:nowrap;">Wrong
                 <input type="number" min="0" value="${s.errors||0}" onchange="setMeta('${s.id}','errors',Number(this.value)||0)" style="width:46px; min-height:30px; text-align:center; padding:2px 4px;" class="tnum" />
               </label>
-              <input type="text" placeholder="Notes / Q#s to revisit..." value="${esc(s.notes||'')}" onchange="setMeta('${s.id}','notes',this.value)" style="flex:1; min-width:0; min-height:30px; padding:2px 8px;" />
+              <input type="text" placeholder="Notes..." value="${esc(s.notes||'')}" onchange="setMeta('${s.id}','notes',this.value)" style="flex:1; min-width:0; min-height:30px; padding:2px 8px;" />
             </div>
           </div>`;
         }).join('');
@@ -1323,6 +1489,11 @@
                         <button class="btn-sm" style="min-height:28px; padding:0 7px;" onclick="setEssQ('${k}', ${solved + 5})">+5</button>
                       </div>
                     </div>
+                    <div class="row fwrap" style="gap:5px; padding-left:24px;">
+                      <input id="bdinp-${k}" type="text" placeholder="Doubt Q# (e.g. 5, 18)..." onkeydown="if(event.key==='Enter')addBookDoubt('${k}')" style="flex:1; min-width:120px; min-height:26px; padding:1px 7px;" />
+                      <button class="btn-sm" style="min-height:26px; padding:0 8px;" onclick="addBookDoubt('${k}')">+ Doubt</button>
+                      ${((state.bookDoubts||{})[k]||[]).map(q => `<button type="button" class="chip-doubt" style="padding:1px 7px;" onclick="remBookDoubt('${k}','${esc(q)}')">${esc(q)} ×</button>`).join('')}
+                    </div>
                   </div>`;
                 }).join('')}
               </div>`).join('')}
@@ -1402,7 +1573,17 @@
                         <span class="${ck?'strike':''}">${esc(lbl)} <span class="muted">(${lbl==='PYQs'?'PYQs':'study'})</span></span>
                       </label>`;
                     }).join('')}
-                  </div>` : ''}
+                    <div class="row fwrap" style="gap:5px; padding-top:4px;">
+                      <input id="bdinp-${cid}" type="text" placeholder="Doubt Q# (e.g. SD1-14, 22)..." onkeydown="if(event.key==='Enter')addBookDoubt('${cid}')" style="flex:1; min-width:120px; min-height:28px; padding:2px 8px;" />
+                      <button class="btn-sm" style="min-height:28px; padding:0 9px;" onclick="addBookDoubt('${cid}')">+ Doubt</button>
+                    </div>
+                    ${((state.bookDoubts||{})[cid]||[]).length ? `<div class="row fwrap" style="gap:4px;">
+                      ${((state.bookDoubts||{})[cid]||[]).map(q => `<button type="button" class="chip-doubt" onclick="remBookDoubt('${cid}','${esc(q)}')">${esc(q)} ×</button>`).join('')}
+                    </div>` : ''}
+                  </div>` : (((state.bookDoubts||{})[cid]||[]).length ? `<div class="row fwrap" style="gap:4px;">
+                    <span class="muted">Doubts:</span>
+                    ${((state.bookDoubts||{})[cid]||[]).map(q => `<button type="button" class="chip-doubt" onclick="remBookDoubt('${cid}','${esc(q)}')">${esc(q)} ×</button>`).join('')}
+                  </div>` : '')}
                 </div>`;
               }).join('')}
             </div>
