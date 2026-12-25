@@ -216,7 +216,7 @@
           <p class="muted" style="margin:3px 0 0;">Offline Study Tracker · Exam: Sat, 24 Apr 2027</p>
         </div>
         <div class="row fwrap">
-          <button id="btnTimerToggle" class="btn-sm">Timer</button>
+          <button id="btnTimerToggle" class="btn-sm tnum">Study</button>
           <button id="btnBackupOpen" class="btn-sm">Backup</button>
           <button id="btnAddOpen" class="btn-primary btn-sm">+ Add Sheet</button>
         </div>
@@ -231,27 +231,108 @@
       </nav>
     </header>
 
-    <!-- Simple Optional Study Timer -->
-    <div id="timerBox" class="card hidden col" style="gap:10px;">
+    <!-- Running Mini-Timer Pill (visible when portal collapsed & active) -->
+    <div id="miniTimer" class="card hidden row between fwrap" style="padding:9px 14px; border-color:var(--primary,#2563eb); gap:8px;">
+      <div class="row" style="gap:8px;">
+        <span style="width:9px; height:9px; border-radius:999px; background:var(--success,#16a34a); display:inline-block;" id="miniDot"></span>
+        <strong class="tnum" id="miniTime" style="font-size:15px;">25:00</strong>
+        <span class="muted" id="miniMeta">Focus · Telegram PDF</span>
+      </div>
+      <div class="row" style="gap:6px;">
+        <button type="button" id="btnMiniPause" class="btn-sm">Pause</button>
+        <button type="button" id="btnMiniOpen" class="btn-primary btn-sm">Open</button>
+      </div>
+    </div>
+
+    <!-- Pomodoro Study Session Portal (Background-Safe Timestamp Clock) -->
+    <div id="timerBox" class="card hidden col" style="gap:12px; border-color:var(--primary,#2563eb);">
       <div class="row between fwrap">
-        <div class="row" style="gap:12px;">
-          <span class="tnum" id="timerDisplay" style="font-size:24px; font-weight:700;">50:00</span>
-          <span class="muted" id="timerLabel">QA / LR Test (50 min)</span>
+        <div>
+          <h2>Study Session Portal (Pomodoro)</h2>
+          <div class="muted">Runs via real clock timestamp—safe to switch to Telegram for PDFs; time stays accurate.</div>
         </div>
-        <div class="row fwrap">
-          <button id="btnTimerStart" class="btn-primary btn-sm">Start</button>
-          <button id="btnTimerPause" class="hidden btn-sm">Pause</button>
-          <button id="btnTimerReset" class="btn-sm">Reset</button>
+        <div class="row fwrap" style="gap:6px;">
+          <button type="button" id="btnAlerts" class="btn-sm">Enable Alerts</button>
+          <button type="button" id="btnPortalHide" class="btn-sm">Hide</button>
         </div>
       </div>
-      <div class="row fwrap">
-        <button class="tpreset btn-sm" data-min="25" data-lbl="Focus (25 min)">25m</button>
-        <button class="tpreset btn-sm" data-min="30" data-lbl="VA Test (30 min)">30m VA</button>
-        <button class="tpreset btn-sm active" data-min="50" data-lbl="QA / LR Test (50 min)">50m QA/LR</button>
-        <button class="tpreset btn-sm" data-min="90" data-lbl="Class / Rev (90 min)">90m Class</button>
-        <button class="tpreset btn-sm" data-min="120" data-lbl="Full Mock (120 min)">120m Mock</button>
+
+      <!-- Mode Switcher -->
+      <div class="row fwrap" id="pomoModes" style="gap:6px;">
+        <button type="button" data-mode="focus" class="btn-primary btn-sm">Focus</button>
+        <button type="button" data-mode="short" class="btn-sm">Short Break</button>
+        <button type="button" data-mode="long" class="btn-sm">Long Break</button>
+        <label class="row muted" style="gap:5px; margin-left:auto; cursor:pointer; font-size:12px;">
+          <input type="checkbox" id="pomoAuto" checked style="width:15px; height:15px; accent-color:var(--primary,#2563eb);" />
+          Auto-cycle
+        </label>
       </div>
-      <div class="track"><div id="timerFill" class="fill" style="width:100%"></div></div>
+
+      <!-- Main Clock Ring + Controls -->
+      <div class="grid g-2" style="align-items:center;">
+        <div class="soft col" style="align-items:center; justify-content:center; padding:16px; gap:10px;">
+          <div style="position:relative; width:148px; height:148px;">
+            <svg viewBox="0 0 148 148" width="148" height="148">
+              <circle cx="74" cy="74" r="64" fill="none" stroke="var(--border,#e2e8f0)" stroke-width="10" />
+              <circle id="timerRing" cx="74" cy="74" r="64" fill="none" stroke="var(--primary,#2563eb)" stroke-width="10" stroke-linecap="round" stroke-dasharray="402.12" stroke-dashoffset="0" transform="rotate(-90 74 74)" />
+            </svg>
+            <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <span id="timerDisplay" class="tnum" style="font-size:30px; font-weight:700; line-height:1;">25:00</span>
+              <span id="timerLabel" class="muted" style="margin-top:4px;">Focus · Ready</span>
+            </div>
+          </div>
+          <div class="row fwrap" style="justify-content:center; gap:6px;">
+            <button type="button" id="btnTimerStart" class="btn-primary">Start</button>
+            <button type="button" id="btnTimerPause" class="hidden">Pause</button>
+            <button type="button" id="btnTimerFinish">Finish &amp; Log</button>
+            <button type="button" id="btnTimerReset">Reset</button>
+          </div>
+        </div>
+
+        <div class="col" style="gap:10px;">
+          <div>
+            <label class="muted" style="display:block; margin-bottom:4px;">What are you studying right now?</label>
+            <select id="pomoTask" style="width:100%;"></select>
+          </div>
+          <div>
+            <label class="muted" style="display:block; margin-bottom:4px;">Presets (minutes)</label>
+            <div class="row fwrap" id="pomoPresets" style="gap:5px;">
+              <button type="button" class="tpreset btn-sm active" data-min="25">25m</button>
+              <button type="button" class="tpreset btn-sm" data-min="50">50m</button>
+              <button type="button" class="tpreset btn-sm" data-min="90">90m</button>
+              <button type="button" class="tpreset btn-sm" data-min="5">5m</button>
+              <button type="button" class="tpreset btn-sm" data-min="15">15m</button>
+              <div class="row" style="gap:4px;">
+                <input id="pomoCustomMin" type="number" min="1" max="240" placeholder="min" style="width:56px; min-height:32px; text-align:center;" />
+                <button type="button" id="btnPomoCustom" class="btn-sm">Set</button>
+              </div>
+            </div>
+          </div>
+          <div class="soft row between fwrap" style="font-size:12px;">
+            <div>
+              <div class="muted">Today’s Study Time</div>
+              <strong class="tnum" style="font-size:16px;" id="pomoTodayTime">0m</strong>
+              <span class="muted tnum"> / <span id="pomoGoalLbl">9h</span></span>
+            </div>
+            <div class="row" style="gap:4px;">
+              <input id="manualMinInp" type="number" min="1" max="600" placeholder="+min" style="width:58px; min-height:30px; text-align:center;" />
+              <button type="button" id="btnManualLog" class="btn-sm">Log</button>
+            </div>
+          </div>
+          <div id="pomoStatusNote" class="muted" style="font-size:12px;">Tip: Start a 25m/50m Focus block, then switch to Telegram to solve your PDF—time keeps counting accurately.</div>
+        </div>
+      </div>
+
+      <!-- Recent Logged Sessions -->
+      <div style="border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
+        <div class="row between fwrap" style="margin-bottom:6px;">
+          <strong style="font-size:12px;">Today’s Study Log (<span id="pomoSessCnt">0</span> sessions)</strong>
+          <label class="muted row" style="gap:4px; font-size:12px;">Daily Goal (hrs):
+            <input id="studyGoalHrs" type="number" min="1" max="16" value="9" style="width:50px; min-height:28px; text-align:center; padding:2px;" />
+          </label>
+        </div>
+        <div id="pomoLogList" class="col" style="gap:5px;"></div>
+      </div>
     </div>
 
     <!-- TAB 1: OVERVIEW -->
@@ -279,6 +360,45 @@
           <div class="muted">Done / Planner</div>
           <div class="kpi tnum"><span id="kpiPct">0%</span></div>
           <div class="muted tnum" id="kpiPlanStat" style="margin-top:6px;">0 / 566 tasks · 0 / 13 sheets</div>
+        </div>
+      </div>
+
+      <!-- Visual Progress Graphs -->
+      <div class="grid g-2">
+        <div class="card col" style="gap:10px;">
+          <div class="row between fwrap">
+            <h2>Work Completed vs Left</h2>
+            <span class="muted tnum" id="graphScopeLbl">All Tasks</span>
+          </div>
+          <div class="row fwrap" style="gap:16px; align-items:center;">
+            <div style="position:relative; width:126px; height:126px; flex-shrink:0;">
+              <svg viewBox="0 0 126 126" width="126" height="126">
+                <circle cx="63" cy="63" r="50" fill="none" stroke="var(--content,#e2e8f0)" stroke-width="14" />
+                <circle id="ovDonutArc" cx="63" cy="63" r="50" fill="none" stroke="var(--primary,#2563eb)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 63 63)" />
+              </svg>
+              <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                <span id="ovDonutPct" class="tnum" style="font-size:20px; font-weight:700;">0%</span>
+                <span class="muted">done</span>
+              </div>
+            </div>
+            <div id="ovSourceGraph" class="col" style="flex:1; min-width:170px; gap:8px;"></div>
+          </div>
+          <div class="row fwrap muted" style="gap:12px; font-size:12px;">
+            <span>● <span style="color:var(--primary,#2563eb); font-weight:600;">Completed</span></span>
+            <span>● <span style="color:var(--muted-foreground,#64748b);">Remaining</span></span>
+          </div>
+        </div>
+
+        <div class="card col" style="gap:10px;">
+          <div class="row between fwrap">
+            <h2>7-Day Study Time</h2>
+            <button type="button" id="btnOvStartStudy" class="btn-primary btn-sm">Start Study Session</button>
+          </div>
+          <div id="studyTimeChart" style="width:100%; overflow-x:auto;"></div>
+          <div class="row between fwrap muted tnum" style="font-size:12px;">
+            <span id="stTodaySummary">Today: 0m / 9h</span>
+            <span id="stWeekSummary">Last 7d: 0m · 0 sessions</span>
+          </div>
         </div>
       </div>
 
@@ -720,7 +840,12 @@
         filter: 'ALL',
         planSub: 'catch',
         bookSub: 'ess',
-        bookFilter: 'ALL'
+        bookFilter: 'ALL',
+        studyLog: {},
+        studySessions: [],
+        studyGoalMin: 540,
+        pomoAuto: true,
+        activeTimer: null
       };
     }
 
@@ -911,6 +1036,7 @@
       renderCalendar();
       if (typeof BOOKS_DATA !== 'undefined') renderBooks();
       if (typeof BOOKS_DATA !== 'undefined') renderDoubtsSummary();
+      if (typeof renderOverviewGraphs === 'function') renderOverviewGraphs();
       switchTab(state.tab || 'home', true);
     }
 
@@ -1468,25 +1594,381 @@
       setTimeout(() => { const el = document.getElementById('cd-3'); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
     });
 
-    // Simple Timer
-    let tTot = 50*60, tLeft = 50*60, tH = null, tLbl = 'QA / LR Test (50 min)';
-    function syncTimer() {
-      document.getElementById('timerDisplay').textContent = `${String(Math.floor(tLeft/60)).padStart(2,'0')}:${String(tLeft%60).padStart(2,'0')}`;
-      document.getElementById('timerLabel').textContent = tLbl;
-      document.getElementById('timerFill').style.width = `${tTot?(tLeft/tTot)*100:0}%`;
+    // ---- PROGRESS GRAPHS & 7-DAY STUDY TIME CHART ----
+    function fmtDur(min) {
+      const m = Math.round(min || 0);
+      if (m < 60) return `${m}m`;
+      const h = Math.floor(m / 60), r = m % 60;
+      return r ? `${h}h ${r}m` : `${h}h`;
     }
-    document.getElementById('btnTimerToggle').addEventListener('click', () => document.getElementById('timerBox').classList.toggle('hidden'));
-    document.querySelectorAll('.tpreset').forEach(b => b.addEventListener('click', () => {
-      clearInterval(tH); tH = null; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden');
-      document.querySelectorAll('.tpreset').forEach(x => x.classList.remove('active')); b.classList.add('active');
-      tTot = Number(b.dataset.min)*60; tLeft = tTot; tLbl = b.dataset.lbl; syncTimer();
-    }));
-    document.getElementById('btnTimerStart').addEventListener('click', () => {
-      if (tH) return; document.getElementById('btnTimerStart').classList.add('hidden'); document.getElementById('btnTimerPause').classList.remove('hidden');
-      tH = setInterval(() => { tLeft--; syncTimer(); if (tLeft <= 0) { clearInterval(tH); tH = null; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden'); toast('Timer finished!'); tLeft = tTot; syncTimer(); } }, 1000);
+    function dayKeyOffset(off) {
+      const d = new Date(Date.now() + off * 86400000);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function renderOverviewGraphs() {
+      const st = calcStats();
+      const pct = st.total ? (st.solved / st.total) * 100 : 0;
+      const circ = 314.16;
+      document.getElementById('graphScopeLbl').textContent = st.scopeAll ? 'All Sources' : 'Sheets & DPMs';
+      document.getElementById('ovDonutArc').setAttribute('stroke-dashoffset', (circ * (1 - pct / 100)).toFixed(2));
+      document.getElementById('ovDonutPct').textContent = `${pct.toFixed(0)}%`;
+
+      const sources = [
+        { label:'Sheets & DPMs', s: st.shSolved, t: st.shTotal, col:'var(--chart-1,#2563eb)' },
+        { label:'Essential (~30/SD)', s: st.essQSol, t: st.essQTot, col:'var(--chart-2,#0891b2)' },
+        { label:'Empower (25/SD)', s: st.empQSol, t: st.empQTot, col:'var(--chart-3,#d97706)' }
+      ];
+      document.getElementById('ovSourceGraph').innerHTML = sources.map(src => {
+        const sp = src.t ? (src.s / src.t) * 100 : 0;
+        const left = Math.max(0, src.t - src.s);
+        return `<div>
+          <div class="row between fwrap tnum" style="font-size:12px; margin-bottom:3px;">
+            <span style="font-weight:600;">${src.label}</span>
+            <span class="muted">${src.s.toLocaleString()} done · ${left.toLocaleString()} left</span>
+          </div>
+          <div class="track" style="height:10px;"><div class="fill" style="width:${sp.toFixed(1)}%; background:${src.col};"></div></div>
+        </div>`;
+      }).join('');
+
+      // 7-day study time bar chart
+      const goalMin = Math.max(60, Number(state.studyGoalMin || 540));
+      const log = state.studyLog || {};
+      const days = [];
+      let weekSum = 0;
+      for (let i = -6; i <= 0; i++) {
+        const k = dayKeyOffset(i);
+        const dt = new Date(Date.now() + i * 86400000);
+        const lbl = i === 0 ? 'Today' : dt.toLocaleDateString('en-GB', { weekday:'short' }).slice(0, 3);
+        const v = Number(log[k] || 0);
+        weekSum += v;
+        days.push({ k, lbl, v, isToday: i === 0 });
+      }
+      const todayMin = Number(log[dayKeyOffset(0)] || 0);
+      const todaySess = (state.studySessions || []).filter(x => x.date === dayKeyOffset(0)).length;
+      document.getElementById('stTodaySummary').textContent = `Today: ${fmtDur(todayMin)} / ${fmtDur(goalMin)}`;
+      document.getElementById('stWeekSummary').textContent = `Last 7d: ${fmtDur(weekSum)} · ${todaySess} session${todaySess===1?'':'s'} today`;
+
+      const maxV = Math.max(goalMin, ...days.map(d => d.v), 60);
+      const W = 380, H = 132, padL = 12, padB = 24, padT = 18, bw = 36, gap = 15;
+      const ch = H - padB - padT;
+      const goalY = padT + ch * (1 - goalMin / maxV);
+      const bars = days.map((d, idx) => {
+        const x = padL + idx * (bw + gap) + 8;
+        const bh = Math.max(d.v ? 5 : 2, (d.v / maxV) * ch);
+        const y = padT + ch - bh;
+        const col = d.v >= goalMin ? 'var(--success,#16a34a)' : d.isToday ? 'var(--primary,#2563eb)' : 'var(--chart-2,#0891b2)';
+        const valTxt = d.v ? (d.v >= 60 ? (d.v/60).toFixed(1)+'h' : d.v+'m') : '';
+        return `<rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="6" fill="${col}" />
+          <text x="${x + bw/2}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="var(--foreground,#0f172a)" font-size="12" font-weight="600">${valTxt}</text>
+          <text x="${x + bw/2}" y="${H - 6}" text-anchor="middle" fill="var(--muted-foreground,#64748b)" font-size="12">${d.lbl}</text>`;
+      }).join('');
+      document.getElementById('studyTimeChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:460px; display:block;">
+        <line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${W - 8}" y2="${goalY.toFixed(1)}" stroke="var(--warning,#d97706)" stroke-dasharray="4 4" stroke-width="1.5" />
+        <text x="${W - 10}" y="${Math.max(12, goalY - 4).toFixed(1)}" text-anchor="end" fill="var(--warning,#d97706)" font-size="12" font-weight="600">Goal ${Math.round(goalMin/60)}h</text>
+        ${bars}
+      </svg>`;
+    }
+
+    // ---- BACKGROUND-SAFE POMODORO STUDY PORTAL ----
+    const POMO_RING = 402.12;
+    let pomoTick = null;
+    let pomoMode = 'focus'; // 'focus' | 'short' | 'long'
+    let pomoDurSec = 25 * 60;
+    let pomoRemSec = 25 * 60;
+    let pomoEndAt = null; // real timestamp when running (survives Telegram backgrounding!)
+    let pomoStartedAt = null;
+    let pomoTaskLabel = 'Telegram PDF / General Study';
+
+    function loadActiveTimer() {
+      const a = state.activeTimer;
+      if (!a) return;
+      pomoMode = a.mode || 'focus';
+      pomoDurSec = Number(a.durSec) || 25 * 60;
+      pomoTaskLabel = a.task || 'Telegram PDF / General Study';
+      pomoStartedAt = a.startedAt || null;
+      if (a.running && a.endAt) {
+        pomoEndAt = a.endAt;
+        const left = Math.ceil((pomoEndAt - Date.now()) / 1000);
+        if (left <= 0) {
+          completePomo(true);
+        } else {
+          pomoRemSec = left;
+          startTickLoop();
+        }
+      } else {
+        pomoEndAt = null;
+        pomoRemSec = Math.max(0, Number(a.remSec) || pomoDurSec);
+      }
+    }
+
+    function persistTimer(running) {
+      state.activeTimer = {
+        mode: pomoMode, durSec: pomoDurSec, remSec: pomoRemSec,
+        running: !!running, endAt: running ? pomoEndAt : null,
+        startedAt: pomoStartedAt, task: pomoTaskLabel
+      };
+      save();
+    }
+
+    function populatePomoTasks() {
+      const sel = document.getElementById('pomoTask');
+      if (!sel) return;
+      const cur = pomoTaskLabel;
+      const opts = ['Telegram PDF / General Study'];
+      state.sheets.filter(s => s.solved < s.total).sort((a,b) => a.due.localeCompare(b.due)).forEach(s => {
+        opts.push(`${s.title} (${s.total - s.solved} Qs left)`);
+      });
+      (state.quickTasks || []).filter(t => !t.done).forEach(t => opts.push(t.text));
+      if (!opts.includes(cur)) opts.unshift(cur);
+      sel.innerHTML = opts.map(o => `<option value="${esc(o)}" ${o===cur?'selected':''}>${esc(o)}</option>`).join('');
+    }
+
+    function fmtClock(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60), r = s % 60;
+      return `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`;
+    }
+
+    function chimeBell() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.14);
+          g.gain.setValueAtTime(0.09, now + i * 0.14);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.45);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(now + i * 0.14); o.stop(now + i * 0.14 + 0.45);
+        });
+      } catch {}
+    }
+
+    function notifyDone(msg) {
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('IPMAT 2027 Planner', { body: msg });
+        }
+      } catch {}
+    }
+
+    function logStudyMinutes(mins, taskName, note) {
+      const m = Math.max(1, Math.round(mins));
+      const today = dayKeyOffset(0);
+      state.studyLog = state.studyLog || {};
+      state.studyLog[today] = (Number(state.studyLog[today]) || 0) + m;
+      state.studySessions = state.studySessions || [];
+      const tm = new Date().toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+      state.studySessions.unshift({ id:'ss_' + Date.now(), date: today, time: tm, min: m, task: taskName || 'Study', note: note || '' });
+      if (state.studySessions.length > 60) state.studySessions = state.studySessions.slice(0, 60);
+      save();
+      renderPomoLog();
+      renderOverviewGraphs();
+    }
+
+    function delStudySess(id) {
+      const sess = (state.studySessions || []).find(x => x.id === id);
+      if (!sess) return;
+      state.studySessions = state.studySessions.filter(x => x.id !== id);
+      if (state.studyLog && state.studyLog[sess.date]) {
+        state.studyLog[sess.date] = Math.max(0, Number(state.studyLog[sess.date]) - Number(sess.min || 0));
+      }
+      save(); renderPomoLog(); renderOverviewGraphs();
+    }
+
+    function renderPomoLog() {
+      const today = dayKeyOffset(0);
+      const todayMin = Number((state.studyLog || {})[today] || 0);
+      const goalMin = Number(state.studyGoalMin || 540);
+      document.getElementById('pomoTodayTime').textContent = fmtDur(todayMin);
+      document.getElementById('pomoGoalLbl').textContent = fmtDur(goalMin);
+      document.getElementById('studyGoalHrs').value = Math.round(goalMin / 60);
+      const list = (state.studySessions || []).filter(x => x.date === today);
+      document.getElementById('pomoSessCnt').textContent = list.length;
+      document.getElementById('pomoLogList').innerHTML = !list.length
+        ? `<div class="muted" style="font-size:12px;">No study sessions logged today yet. Start a Pomodoro above!</div>`
+        : list.slice(0, 6).map(x => `<div class="soft row between" style="padding:6px 10px; font-size:12px;">
+            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong>${x.min}m</strong> · ${esc(x.task)} <span class="muted">(${x.time})</span></span>
+            <button type="button" class="btn-sm btn-danger" style="min-height:26px; padding:0 7px;" onclick="delStudySess('${x.id}')">✕</button>
+          </div>`).join('');
+    }
+
+    function syncTimer() {
+      const running = !!pomoEndAt;
+      const str = fmtClock(pomoRemSec);
+      const modeName = pomoMode === 'focus' ? 'Focus' : (pomoMode === 'short' ? 'Short Break' : 'Long Break');
+      document.getElementById('timerDisplay').textContent = str;
+      document.getElementById('timerLabel').textContent = `${modeName} · ${running ? 'Running' : 'Paused'}`;
+      document.getElementById('timerRing').setAttribute('stroke-dashoffset', (POMO_RING * (1 - (pomoDurSec ? pomoRemSec / pomoDurSec : 0))).toFixed(2));
+      document.getElementById('timerRing').setAttribute('stroke', pomoMode === 'focus' ? 'var(--primary,#2563eb)' : 'var(--success,#16a34a)');
+      document.getElementById('btnTimerStart').classList.toggle('hidden', running);
+      document.getElementById('btnTimerPause').classList.toggle('hidden', !running);
+      document.getElementById('btnTimerToggle').textContent = running ? `${str} · Study` : 'Study';
+
+      const portalHidden = document.getElementById('timerBox').classList.contains('hidden');
+      const showMini = running && portalHidden;
+      document.getElementById('miniTimer').classList.toggle('hidden', !showMini);
+      document.getElementById('miniTime').textContent = str;
+      document.getElementById('miniMeta').textContent = `${modeName} · ${pomoTaskLabel}`;
+      document.getElementById('miniDot').style.background = pomoMode === 'focus' ? 'var(--primary,#2563eb)' : 'var(--success,#16a34a)';
+
+      document.querySelectorAll('#pomoModes button[data-mode]').forEach(b => {
+        b.className = b.dataset.mode === pomoMode ? 'btn-primary btn-sm' : 'btn-sm';
+      });
+      document.getElementById('pomoAuto').checked = state.pomoAuto !== false;
+      document.getElementById('pomoStatusNote').textContent = running
+        ? 'Running in background via real clock. Feel free to switch to Telegram for PDFs—you can return anytime.'
+        : 'Tip: Start a 25m/50m Focus block, then switch to Telegram to solve your PDF—time keeps counting accurately.';
+    }
+
+    function stopTickLoop() { if (pomoTick) { clearInterval(pomoTick); pomoTick = null; } }
+    function startTickLoop() {
+      stopTickLoop();
+      pomoTick = setInterval(() => {
+        if (!pomoEndAt) { stopTickLoop(); return; }
+        const left = Math.ceil((pomoEndAt - Date.now()) / 1000);
+        if (left <= 0) { completePomo(false); }
+        else { pomoRemSec = left; syncTimer(); }
+      }, 500);
+    }
+
+    function completePomo(fromResume) {
+      stopTickLoop();
+      const finishedMode = pomoMode;
+      const loggedMin = Math.max(1, Math.round(pomoDurSec / 60));
+      pomoEndAt = null;
+      if (finishedMode === 'focus') {
+        logStudyMinutes(loggedMin, pomoTaskLabel, 'Pomodoro');
+        if (!fromResume) chimeBell();
+        notifyDone(`Focus session done (${loggedMin}m)! Time for a break.`);
+        toast(`Logged ${loggedMin}m focus session!`);
+      } else {
+        if (!fromResume) chimeBell();
+        notifyDone('Break finished—ready for your next focus block!');
+        toast('Break complete! Ready to focus.');
+      }
+      if (state.pomoAuto !== false) {
+        if (finishedMode === 'focus') { setPomoMode('short', 5); }
+        else { setPomoMode('focus', 25); }
+      } else {
+        pomoRemSec = pomoDurSec;
+        persistTimer(false);
+      }
+      syncTimer();
+    }
+
+    function setPomoMode(mode, mins) {
+      stopTickLoop(); pomoEndAt = null;
+      pomoMode = mode;
+      pomoDurSec = mins * 60;
+      pomoRemSec = pomoDurSec;
+      pomoStartedAt = null;
+      persistTimer(false);
+      syncTimer();
+    }
+
+    document.getElementById('btnTimerToggle').addEventListener('click', () => {
+      populatePomoTasks(); renderPomoLog();
+      document.getElementById('timerBox').classList.toggle('hidden');
+      syncTimer();
     });
-    document.getElementById('btnTimerPause').addEventListener('click', () => { clearInterval(tH); tH = null; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden'); });
-    document.getElementById('btnTimerReset').addEventListener('click', () => { clearInterval(tH); tH = null; tLeft = tTot; document.getElementById('btnTimerStart').classList.remove('hidden'); document.getElementById('btnTimerPause').classList.add('hidden'); syncTimer(); });
+    document.getElementById('btnPortalHide').addEventListener('click', () => {
+      document.getElementById('timerBox').classList.add('hidden'); syncTimer();
+    });
+    document.getElementById('btnMiniOpen').addEventListener('click', () => {
+      populatePomoTasks(); renderPomoLog();
+      document.getElementById('timerBox').classList.remove('hidden'); syncTimer();
+    });
+    document.getElementById('btnOvStartStudy').addEventListener('click', () => {
+      populatePomoTasks(); renderPomoLog();
+      document.getElementById('timerBox').classList.remove('hidden');
+      document.getElementById('timerBox').scrollIntoView({ behavior:'smooth', block:'start' });
+      syncTimer();
+    });
+    document.getElementById('btnMiniPause').addEventListener('click', () => {
+      document.getElementById('btnTimerPause').click();
+    });
+    document.getElementById('pomoTask').addEventListener('change', e => {
+      pomoTaskLabel = e.target.value; persistTimer(!!pomoEndAt); syncTimer();
+    });
+    document.getElementById('pomoAuto').addEventListener('change', e => {
+      state.pomoAuto = e.target.checked; save();
+    });
+    document.querySelectorAll('#pomoModes button[data-mode]').forEach(b => b.addEventListener('click', () => {
+      const m = b.dataset.mode;
+      setPomoMode(m, m === 'focus' ? 25 : (m === 'short' ? 5 : 15));
+    }));
+    document.querySelectorAll('.tpreset').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.tpreset').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      const mins = Number(b.dataset.min);
+      setPomoMode(mins <= 15 ? (mins >= 15 ? 'long' : 'short') : 'focus', mins);
+    }));
+    document.getElementById('btnPomoCustom').addEventListener('click', () => {
+      const mins = Math.max(1, Math.min(240, parseInt(document.getElementById('pomoCustomMin').value, 10) || 25));
+      setPomoMode(pomoMode, mins);
+      toast(`Timer set to ${mins}m`);
+    });
+    document.getElementById('btnTimerStart').addEventListener('click', () => {
+      if (pomoEndAt) return;
+      pomoTaskLabel = document.getElementById('pomoTask').value || pomoTaskLabel;
+      pomoStartedAt = Date.now();
+      pomoEndAt = Date.now() + pomoRemSec * 1000;
+      persistTimer(true);
+      startTickLoop();
+      syncTimer();
+    });
+    document.getElementById('btnTimerPause').addEventListener('click', () => {
+      if (!pomoEndAt) return;
+      pomoRemSec = Math.max(1, Math.ceil((pomoEndAt - Date.now()) / 1000));
+      pomoEndAt = null;
+      stopTickLoop();
+      persistTimer(false);
+      syncTimer();
+    });
+    document.getElementById('btnTimerFinish').addEventListener('click', () => {
+      const elapsedSec = pomoEndAt ? (pomoDurSec - Math.max(0, Math.ceil((pomoEndAt - Date.now()) / 1000))) : (pomoDurSec - pomoRemSec);
+      const mins = Math.max(1, Math.round(elapsedSec / 60));
+      stopTickLoop(); pomoEndAt = null;
+      if (pomoMode === 'focus' && elapsedSec >= 30) {
+        logStudyMinutes(mins, pomoTaskLabel, 'Logged early');
+        toast(`Logged ${mins}m to today’s study time!`);
+      } else {
+        toast('Session cleared (under 30s)');
+      }
+      pomoRemSec = pomoDurSec; persistTimer(false); syncTimer();
+    });
+    document.getElementById('btnTimerReset').addEventListener('click', () => {
+      stopTickLoop(); pomoEndAt = null; pomoRemSec = pomoDurSec; pomoStartedAt = null;
+      persistTimer(false); syncTimer();
+    });
+    document.getElementById('btnManualLog').addEventListener('click', () => {
+      const inp = document.getElementById('manualMinInp');
+      const m = parseInt(inp.value, 10);
+      if (!m || m <= 0) { toast('Enter minutes to log'); return; }
+      logStudyMinutes(m, document.getElementById('pomoTask').value || 'Manual Study', 'Manual');
+      inp.value = ''; toast(`Added ${m}m to today’s total`);
+    });
+    document.getElementById('studyGoalHrs').addEventListener('change', e => {
+      const h = Math.max(1, Math.min(16, Number(e.target.value) || 9));
+      state.studyGoalMin = h * 60; save(); renderPomoLog(); renderOverviewGraphs();
+    });
+    document.getElementById('btnAlerts').addEventListener('click', () => {
+      if (!('Notification' in window)) { toast('Alerts not supported on this browser'); return; }
+      Notification.requestPermission().then(p => {
+        toast(p === 'granted' ? 'Alerts enabled!' : 'Alerts blocked by browser');
+      });
+    });
+
+    // Re-sync clock immediately whenever user returns from Telegram or unlocks tablet!
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && pomoEndAt) {
+        const left = Math.ceil((pomoEndAt - Date.now()) / 1000);
+        if (left <= 0) completePomo(false);
+        else { pomoRemSec = left; syncTimer(); }
+      }
+    });
 
     // Modals
     const addM = document.getElementById('addModal'), editM = document.getElementById('editModal'), bakM = document.getElementById('backupModal');
@@ -1947,6 +2429,9 @@
       save(); addM.classList.add('hidden'); renderAll(); toast(`Added ${added} sheet(s)`);
     });
     setPlanSub(state.planSub || 'catch');
+    loadActiveTimer();
+    populatePomoTasks();
+    renderPomoLog();
     syncTimer();
     renderAll();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
