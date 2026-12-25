@@ -714,23 +714,60 @@
     </div>
   </div>
 
-  <!-- Backup / Home Screen Info Modal -->
+  <!-- Backup / Cloud Sync Modal -->
   <div id="backupModal" class="modal-bg hidden">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:460px; max-height:90vh; overflow-y:auto;">
       <div class="row between">
-        <h2>Offline Backup &amp; Home Screen</h2>
+        <h2>Cloud Sync &amp; Offline Backup</h2>
         <button id="btnBackupClose" class="btn-sm">✕</button>
       </div>
-      <div class="soft col" style="gap:6px; font-size:12px;">
-        <strong>Home Screen Icon (Offline)</strong>
-        <span class="muted">All progress saves automatically on this device. This file works 100% offline with zero internet.</span>
-        <span class="muted">To get a real home-screen icon, open the hosted HTTPS link (Netlify Drop / GitHub Pages) once in Chrome/Safari and tap <strong>Add to Home screen</strong>.</span>
+
+      <!-- Private GitHub Gist Sync -->
+      <div class="soft col" style="gap:8px; font-size:12px;">
+        <div class="row between fwrap">
+          <strong>Cloud Sync (Tablet · Phone · Laptop)</strong>
+          <span class="pill" id="syncBadge">Not set up</span>
+        </div>
+        <span class="muted">Syncs to a <strong>private GitHub Gist</strong> on your own account. Your token stays only inside this device’s browser—never in backups or the Gist.</span>
+        <details style="font-size:12px;">
+          <summary style="cursor:pointer; font-weight:600; color:var(--primary,#2563eb);">How to set up (one time, ~30 sec)</summary>
+          <ol style="margin:6px 0 0; padding-left:18px; color:var(--muted-foreground,#64748b); display:flex; flex-direction:column; gap:3px;">
+            <li>Open <strong>github.com/settings/tokens/new</strong> → check only <strong>gist</strong> → Generate token.</li>
+            <li>Paste the token below and tap <strong>Smart Sync</strong> (auto-creates your private Gist &amp; shows its ID).</li>
+            <li>On your phone &amp; laptop, paste the same <strong>Token</strong> + <strong>Gist ID</strong> → tap <strong>Pull</strong>.</li>
+          </ol>
+        </details>
+        <div>
+          <label class="muted" style="display:block; margin-bottom:2px;">GitHub Token (gist scope)</label>
+          <input id="syncToken" type="password" placeholder="ghp_... (stored locally only)" style="width:100%;" autocomplete="off" />
+        </div>
+        <div class="row" style="gap:6px;">
+          <input id="syncGistId" type="text" placeholder="Gist ID (leave blank on first device)" style="flex:1; min-width:0;" autocomplete="off" />
+          <button type="button" id="btnCopyGist" class="btn-sm">Copy ID</button>
+        </div>
+        <label class="row muted" style="gap:6px; cursor:pointer;">
+          <input type="checkbox" id="syncAuto" checked style="width:15px; height:15px; accent-color:var(--primary,#2563eb);" />
+          Auto-sync changes whenever online
+        </label>
+        <div class="row fwrap" style="gap:6px;">
+          <button type="button" id="btnSyncNow" class="btn-primary btn-sm">Smart Sync</button>
+          <button type="button" id="btnSyncPush" class="btn-sm">Push ↑</button>
+          <button type="button" id="btnSyncPull" class="btn-sm">Pull ↓</button>
+          <button type="button" id="btnSyncClear" class="btn-sm btn-danger" style="margin-left:auto;">Clear Token</button>
+        </div>
+        <div class="muted" id="syncStatusText">Offline-first: all changes always save locally first.</div>
       </div>
-      <div class="row fwrap">
-        <button id="btnExport">Export Backup</button>
-        <button id="btnImport">Import Backup</button>
-        <input id="fileImport" type="file" accept=".json" class="hidden" />
-        <button id="btnReset" class="btn-danger" style="margin-left:auto;">Reset All</button>
+
+      <!-- Local JSON Backup -->
+      <div class="soft col" style="gap:6px; font-size:12px;">
+        <strong>Local File Backup</strong>
+        <span class="muted">Export or import a JSON copy anytime (excludes your GitHub token).</span>
+        <div class="row fwrap">
+          <button id="btnExport">Export Backup</button>
+          <button id="btnImport">Import Backup</button>
+          <input id="fileImport" type="file" accept=".json" class="hidden" />
+          <button id="btnReset" class="btn-danger" style="margin-left:auto;">Reset All</button>
+        </div>
       </div>
     </div>
   </div>
@@ -875,7 +912,11 @@
     let expanded = {};
     let calLimit = 25;
 
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+    function save(skipSync) {
+      if (!skipSync) state.updatedAt = Date.now();
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+      if (!skipSync && typeof scheduleAutoSync === 'function') scheduleAutoSync();
+    }
     function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
     function bucket(iso) { return iso < TODAY_ISO ? 'BACKLOG' : iso === TODAY_ISO ? 'TODAY' : 'UPCOMING'; }
     function toast(msg) {
@@ -1708,7 +1749,7 @@
         running: !!running, endAt: running ? pomoEndAt : null,
         startedAt: pomoStartedAt, task: pomoTaskLabel
       };
-      save();
+      save(true);
     }
 
     function populatePomoTasks() {
@@ -2285,6 +2326,195 @@
     document.getElementById('bSubEmp').addEventListener('click', () => { state.bookSub = 'emp'; save(); renderBooks(); });
     document.querySelectorAll('#bookFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.bookFilter = b.dataset.bf; save(); renderBooks(); }));
     document.getElementById('bookSearch').addEventListener('input', renderBooks);
+
+    // ---- PRIVATE GITHUB GIST CLOUD SYNC (token stored locally only) ----
+    const SYNC_KEY = 'ipmat_sync_cfg_v1';
+    const GIST_FILE = 'ipmat-2027-planner-sync.json';
+    let syncBusy = false;
+    let autoSyncTimer = null;
+
+    function loadSyncCfg() {
+      try {
+        const raw = localStorage.getItem(SYNC_KEY);
+        if (raw) return Object.assign({ token:'', gistId:'', autoSync:true, lastSyncAt:0 }, JSON.parse(raw));
+      } catch {}
+      return { token:'', gistId:'', autoSync:true, lastSyncAt:0 };
+    }
+    let syncCfg = loadSyncCfg();
+    function saveSyncCfg() {
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch {}
+      updateSyncUI();
+    }
+    function syncTimeAgo(ts) {
+      if (!ts) return 'never';
+      const s = Math.floor((Date.now() - ts) / 1000);
+      if (s < 60) return 'just now';
+      if (s < 3600) return `${Math.floor(s/60)}m ago`;
+      if (s < 86400) return `${Math.floor(s/3600)}h ago`;
+      return new Date(ts).toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
+    }
+    function updateSyncUI(msg) {
+      const badge = document.getElementById('syncBadge');
+      const status = document.getElementById('syncStatusText');
+      const hdrBtn = document.getElementById('btnBackupOpen');
+      const ready = !!(syncCfg.token && syncCfg.gistId);
+      if (badge) {
+        badge.textContent = syncBusy ? 'Syncing…' : ready ? (navigator.onLine ? 'Connected' : 'Offline') : (syncCfg.token ? 'Needs ID' : 'Not set up');
+        badge.className = ready && navigator.onLine ? 'pill pill-done' : 'pill';
+      }
+      if (hdrBtn) hdrBtn.textContent = ready ? (syncBusy ? 'Sync…' : 'Sync') : 'Backup';
+      if (status) {
+        status.textContent = msg || (ready
+          ? `Last synced: ${syncTimeAgo(syncCfg.lastSyncAt)} · ${navigator.onLine ? 'Online' : 'Offline (queued locally)'}`
+          : 'Offline-first: all changes always save locally first.');
+      }
+    }
+    function cleanPayloadForCloud() {
+      const copy = JSON.parse(JSON.stringify(state));
+      delete copy.activeTimer;
+      copy.updatedAt = state.updatedAt || Date.now();
+      return copy;
+    }
+    async function ghGistFetch(url, opts) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: {
+          'Authorization': `Bearer ${syncCfg.token.trim()}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          ...(opts && opts.headers || {})
+        }
+      });
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try { const j = await res.json(); if (j && j.message) detail += `: ${j.message}`; } catch {}
+        throw new Error(detail);
+      }
+      return res.json();
+    }
+    async function syncPush(silent) {
+      const tok = (document.getElementById('syncToken').value || syncCfg.token || '').trim();
+      const gid = (document.getElementById('syncGistId').value || syncCfg.gistId || '').trim();
+      if (!tok) { if (!silent) toast('Paste your GitHub token first'); return; }
+      if (!navigator.onLine) { updateSyncUI('Offline — saved locally, will sync when online.'); return; }
+      syncCfg.token = tok; syncCfg.gistId = gid; syncBusy = true; updateSyncUI('Uploading to private Gist…');
+      try {
+        const body = {
+          description: 'IPMAT 2027 Planner private sync data',
+          files: { [GIST_FILE]: { content: JSON.stringify(cleanPayloadForCloud()) } }
+        };
+        let data;
+        if (!gid) {
+          body.public = false;
+          data = await ghGistFetch('https://api.github.com/gists', { method:'POST', body: JSON.stringify(body) });
+          syncCfg.gistId = data.id;
+          document.getElementById('syncGistId').value = data.id;
+        } else {
+          data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'PATCH', body: JSON.stringify(body) });
+        }
+        syncCfg.lastSyncAt = Date.now();
+        syncBusy = false; saveSyncCfg();
+        updateSyncUI(`Uploaded · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+        if (!silent) toast(gid ? 'Synced ↑ to cloud!' : 'Created private Gist & synced!');
+      } catch (err) {
+        syncBusy = false; updateSyncUI(`Sync failed: ${err.message}`);
+        if (!silent) toast(`Sync error: ${err.message}`);
+      }
+    }
+    async function syncPull(silent) {
+      const tok = (document.getElementById('syncToken').value || syncCfg.token || '').trim();
+      const gid = (document.getElementById('syncGistId').value || syncCfg.gistId || '').trim();
+      if (!tok || !gid) { if (!silent) toast('Enter both Token and Gist ID to pull'); return; }
+      if (!navigator.onLine) { updateSyncUI('Offline — using local saved data.'); return; }
+      syncCfg.token = tok; syncCfg.gistId = gid; syncBusy = true; updateSyncUI('Checking private Gist…');
+      try {
+        const data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'GET' });
+        const f = data.files && data.files[GIST_FILE];
+        if (!f || !f.content) throw new Error('Sync file missing in Gist');
+        const remote = JSON.parse(f.content);
+        if (!Array.isArray(remote.sheets)) throw new Error('Invalid sync format');
+        const localAt = state.activeTimer;
+        state = Object.assign(defaultState(), remote, { activeTimer: localAt });
+        save(true);
+        syncCfg.lastSyncAt = Date.now();
+        syncBusy = false; saveSyncCfg();
+        renderAll(); renderPomoLog();
+        updateSyncUI(`Downloaded · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+        if (!silent) toast('Pulled latest progress ↓');
+      } catch (err) {
+        syncBusy = false; updateSyncUI(`Pull failed: ${err.message}`);
+        if (!silent) toast(`Pull error: ${err.message}`);
+      }
+    }
+    async function smartSync(silent) {
+      const tok = (document.getElementById('syncToken').value || syncCfg.token || '').trim();
+      const gid = (document.getElementById('syncGistId').value || syncCfg.gistId || '').trim();
+      if (!tok) { if (!silent) toast('Paste your GitHub token first'); return; }
+      if (!gid) return syncPush(silent);
+      if (!navigator.onLine) { updateSyncUI('Offline — using local data.'); return; }
+      syncCfg.token = tok; syncCfg.gistId = gid; syncBusy = true; updateSyncUI('Comparing local vs cloud…');
+      try {
+        const data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'GET' });
+        const f = data.files && data.files[GIST_FILE];
+        if (!f || !f.content) { syncBusy = false; return syncPush(silent); }
+        const remote = JSON.parse(f.content);
+        const remTs = Number(remote.updatedAt || 0);
+        const locTs = Number(state.updatedAt || 0);
+        syncBusy = false;
+        if (remTs > locTs + 1000) {
+          const localAt = state.activeTimer;
+          state = Object.assign(defaultState(), remote, { activeTimer: localAt });
+          save(true); syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
+          renderAll(); renderPomoLog();
+          updateSyncUI(`Pulled newer cloud save · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+          if (!silent) toast('Pulled newer cloud save ↓');
+        } else if (locTs > remTs + 1000) {
+          await syncPush(silent);
+        } else {
+          syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
+          updateSyncUI(`Already up to date · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+          if (!silent) toast('Already up to date ✓');
+        }
+      } catch (err) {
+        syncBusy = false; updateSyncUI(`Sync failed: ${err.message}`);
+        if (!silent) toast(`Sync error: ${err.message}`);
+      }
+    }
+    function scheduleAutoSync() {
+      if (!syncCfg.autoSync || !syncCfg.token || !syncCfg.gistId || !navigator.onLine) return;
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => { syncPush(true); }, 4000);
+    }
+
+    document.getElementById('syncToken').value = syncCfg.token || '';
+    document.getElementById('syncGistId').value = syncCfg.gistId || '';
+    document.getElementById('syncAuto').checked = syncCfg.autoSync !== false;
+    document.getElementById('syncAuto').addEventListener('change', e => { syncCfg.autoSync = e.target.checked; saveSyncCfg(); });
+    document.getElementById('btnSyncNow').addEventListener('click', () => smartSync(false));
+    document.getElementById('btnSyncPush').addEventListener('click', () => syncPush(false));
+    document.getElementById('btnSyncPull').addEventListener('click', () => syncPull(false));
+    document.getElementById('btnCopyGist').addEventListener('click', () => {
+      const id = document.getElementById('syncGistId').value.trim();
+      if (!id) { toast('No Gist ID yet — tap Smart Sync first'); return; }
+      try { navigator.clipboard.writeText(id); toast('Gist ID copied!'); } catch { toast(id); }
+    });
+    document.getElementById('btnSyncClear').addEventListener('click', () => {
+      if (confirm('Clear saved GitHub token & Gist ID from this device? (Your local progress stays safe.)')) {
+        syncCfg = { token:'', gistId:'', autoSync:true, lastSyncAt:0 };
+        document.getElementById('syncToken').value = '';
+        document.getElementById('syncGistId').value = '';
+        saveSyncCfg(); toast('Sync cleared on this device');
+      }
+    });
+    window.addEventListener('online', () => {
+      updateSyncUI();
+      if (syncCfg.autoSync && syncCfg.token && syncCfg.gistId) smartSync(true);
+    });
+    window.addEventListener('offline', () => updateSyncUI());
+    updateSyncUI();
+    if (syncCfg.autoSync && syncCfg.token && syncCfg.gistId && navigator.onLine) {
+      setTimeout(() => smartSync(true), 1200);
+    }
 
     // Migrate due dates for updated 22–25 Dec schedule without losing user progress
     if (!state.schedVer || state.schedVer < 2) {
