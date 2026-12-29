@@ -1,4 +1,4 @@
-const CACHE = 'ipmat-planner-v10';
+const CACHE = 'ipmat-planner-v14';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (e.request.url.includes('api.github.com')) return;
+  if (e.request.url.includes('api.github.com') || e.request.url.includes('gist.githubusercontent.com')) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

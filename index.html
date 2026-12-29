@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#225c4a" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -12,14 +12,50 @@
   <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
   <title>IPMAT 2027 Planner</title>
   <style>
+    :root {
+      --background: #f3ead8;
+      --card: #faf5e9;
+      --content: #e9dec6;
+      --border: #cbb892;
+      --foreground: #241b13;
+      --muted-foreground: #665544;
+      --primary: #225c4a;
+      --primary-foreground: #fbf7ee;
+      --success: #1f6f50;
+      --warning: #b45309;
+      --error: #9f1d20;
+      --chart-1: #225c4a;
+      --chart-2: #3e5c76;
+      --chart-3: #b45309;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #171310;
+        --card: #211b16;
+        --content: #2b231d;
+        --border: #4a3c2f;
+        --foreground: #efe3cc;
+        --muted-foreground: #b8a389;
+        --primary: #3b8d72;
+        --primary-foreground: #120f0c;
+        --success: #45a07a;
+        --warning: #d9822b;
+        --error: #d14d4f;
+        --chart-1: #3b8d72;
+        --chart-2: #6894b3;
+        --chart-3: #d9822b;
+      }
+    }
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
     body {
-      background: var(--background, #f8fafc);
-      color: var(--foreground, #0f172a);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      background: var(--background);
+      background-image: radial-gradient(circle at 18% 0%, rgba(180, 140, 82, 0.10), transparent 45%),
+                        radial-gradient(circle at 85% 100%, rgba(34, 92, 74, 0.08), transparent 45%);
+      color: var(--foreground);
+      font-family: "Trebuchet MS", "Segoe UI", Roboto, system-ui, sans-serif;
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.48;
       -webkit-tap-highlight-color: transparent;
       padding-bottom: 78px;
     }
@@ -32,10 +68,14 @@
       gap: 14px;
     }
     .card {
-      background: var(--card, #ffffff);
-      border: 1px solid var(--border, #e2e8f0);
-      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 16px;
+      box-shadow: 0 2px 8px rgba(36, 27, 19, 0.06);
+    }
+    header.card {
+      border-top: 3px solid var(--primary);
     }
     .soft {
       background: var(--content, #f1f5f9);
@@ -43,7 +83,13 @@
       border-radius: 10px;
       padding: 11px 12px;
     }
-    h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+    h1, h2, h3 {
+      margin: 0;
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--foreground);
+    }
     h1 { font-size: 18px; }
     h2 { font-size: 15px; }
     h3 { font-size: 14px; }
@@ -213,11 +259,12 @@
             <h1>IPMAT 2027 Planner</h1>
             <span id="examBadge" class="pill pill-up tnum">121 days left</span>
           </div>
-          <p class="muted" style="margin:3px 0 0;">Offline Study Tracker · Exam: Sat, 24 Apr 2027</p>
+          <p class="muted" style="margin:3px 0 0;">Murim Study Scroll · Offline · Exam: Sat, 24 Apr 2027</p>
         </div>
         <div class="row fwrap">
           <button id="btnTimerToggle" class="btn-sm tnum">Study</button>
           <button id="btnBackupOpen" class="btn-sm">Backup</button>
+          <button id="btnQuickSync" class="btn-sm hidden" title="Sync now">↻ Sync</button>
           <button id="btnAddOpen" class="btn-primary btn-sm">+ Add Sheet</button>
         </div>
       </div>
@@ -232,9 +279,9 @@
     </header>
 
     <!-- Running Mini-Timer Pill (visible when portal collapsed & active) -->
-    <div id="miniTimer" class="card hidden row between fwrap" style="padding:9px 14px; border-color:var(--primary,#2563eb); gap:8px;">
+    <div id="miniTimer" class="card hidden row between fwrap" style="padding:9px 14px; border-color:var(--primary); gap:8px;">
       <div class="row" style="gap:8px;">
-        <span style="width:9px; height:9px; border-radius:999px; background:var(--success,#16a34a); display:inline-block;" id="miniDot"></span>
+        <span style="width:9px; height:9px; border-radius:999px; background:var(--success); display:inline-block;" id="miniDot"></span>
         <strong class="tnum" id="miniTime" style="font-size:15px;">25:00</strong>
         <span class="muted" id="miniMeta">Focus · Telegram PDF</span>
       </div>
@@ -245,7 +292,7 @@
     </div>
 
     <!-- Pomodoro Study Session Portal (Background-Safe Timestamp Clock) -->
-    <div id="timerBox" class="card hidden col" style="gap:12px; border-color:var(--primary,#2563eb);">
+    <div id="timerBox" class="card hidden col" style="gap:12px; border-color:var(--primary);">
       <div class="row between fwrap">
         <div>
           <h2>Study Session Portal (Pomodoro)</h2>
@@ -263,7 +310,7 @@
         <button type="button" data-mode="short" class="btn-sm">Short Break</button>
         <button type="button" data-mode="long" class="btn-sm">Long Break</button>
         <label class="row muted" style="gap:5px; margin-left:auto; cursor:pointer; font-size:12px;">
-          <input type="checkbox" id="pomoAuto" checked style="width:15px; height:15px; accent-color:var(--primary,#2563eb);" />
+          <input type="checkbox" id="pomoAuto" checked style="width:15px; height:15px; accent-color:var(--primary);" />
           Auto-cycle
         </label>
       </div>
@@ -273,8 +320,8 @@
         <div class="soft col" style="align-items:center; justify-content:center; padding:16px; gap:10px;">
           <div style="position:relative; width:148px; height:148px;">
             <svg viewBox="0 0 148 148" width="148" height="148">
-              <circle cx="74" cy="74" r="64" fill="none" stroke="var(--border,#e2e8f0)" stroke-width="10" />
-              <circle id="timerRing" cx="74" cy="74" r="64" fill="none" stroke="var(--primary,#2563eb)" stroke-width="10" stroke-linecap="round" stroke-dasharray="402.12" stroke-dashoffset="0" transform="rotate(-90 74 74)" />
+              <circle cx="74" cy="74" r="64" fill="none" stroke="var(--border)" stroke-width="10" />
+              <circle id="timerRing" cx="74" cy="74" r="64" fill="none" stroke="var(--primary)" stroke-width="10" stroke-linecap="round" stroke-dasharray="402.12" stroke-dashoffset="0" transform="rotate(-90 74 74)" />
             </svg>
             <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
               <span id="timerDisplay" class="tnum" style="font-size:30px; font-weight:700; line-height:1;">25:00</span>
@@ -312,7 +359,7 @@
             <div>
               <div class="muted">Today’s Study Time</div>
               <strong class="tnum" style="font-size:16px;" id="pomoTodayTime">0m</strong>
-              <span class="muted tnum"> / <span id="pomoGoalLbl">9h</span></span>
+              <span class="muted tnum"> / <span id="pomoGoalLbl">12.5h</span></span>
             </div>
             <div class="row" style="gap:4px;">
               <input id="manualMinInp" type="number" min="1" max="600" placeholder="+min" style="width:58px; min-height:30px; text-align:center;" />
@@ -324,11 +371,11 @@
       </div>
 
       <!-- Recent Logged Sessions -->
-      <div style="border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
+      <div style="border-top:1px solid var(--border); padding-top:8px;">
         <div class="row between fwrap" style="margin-bottom:6px;">
           <strong style="font-size:12px;">Today’s Study Log (<span id="pomoSessCnt">0</span> sessions)</strong>
           <label class="muted row" style="gap:4px; font-size:12px;">Daily Goal (hrs):
-            <input id="studyGoalHrs" type="number" min="1" max="16" value="9" style="width:50px; min-height:28px; text-align:center; padding:2px;" />
+            <input id="studyGoalHrs" type="number" min="1" max="16" step="0.5" value="12.5" style="width:54px; min-height:28px; text-align:center; padding:2px;" />
           </label>
         </div>
         <div id="pomoLogList" class="col" style="gap:5px;"></div>
@@ -374,7 +421,7 @@
             <div style="position:relative; width:126px; height:126px; flex-shrink:0;">
               <svg viewBox="0 0 126 126" width="126" height="126">
                 <circle cx="63" cy="63" r="50" fill="none" stroke="var(--content,#e2e8f0)" stroke-width="14" />
-                <circle id="ovDonutArc" cx="63" cy="63" r="50" fill="none" stroke="var(--primary,#2563eb)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 63 63)" />
+                <circle id="ovDonutArc" cx="63" cy="63" r="50" fill="none" stroke="var(--primary)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" transform="rotate(-90 63 63)" />
               </svg>
               <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
                 <span id="ovDonutPct" class="tnum" style="font-size:20px; font-weight:700;">0%</span>
@@ -384,8 +431,8 @@
             <div id="ovSourceGraph" class="col" style="flex:1; min-width:170px; gap:8px;"></div>
           </div>
           <div class="row fwrap muted" style="gap:12px; font-size:12px;">
-            <span>● <span style="color:var(--primary,#2563eb); font-weight:600;">Completed</span></span>
-            <span>● <span style="color:var(--muted-foreground,#64748b);">Remaining</span></span>
+            <span>● <span style="color:var(--primary); font-weight:600;">Completed</span></span>
+            <span>● <span style="color:var(--muted-foreground);">Remaining</span></span>
           </div>
         </div>
 
@@ -396,7 +443,7 @@
           </div>
           <div id="studyTimeChart" style="width:100%; overflow-x:auto;"></div>
           <div class="row between fwrap muted tnum" style="font-size:12px;">
-            <span id="stTodaySummary">Today: 0m / 9h</span>
+            <span id="stTodaySummary">Today: 0m / 12.5h</span>
             <span id="stWeekSummary">Last 7d: 0m · 0 sessions</span>
           </div>
         </div>
@@ -407,7 +454,7 @@
         <div class="card col">
           <h2>Progress by Section</h2>
           <div id="sectionBars" class="col" style="gap:12px;"></div>
-          <div class="muted tnum" id="dpmExtras" style="padding-top:6px; border-top:1px solid var(--border,#e2e8f0);">DPM reading: 0/20 articles · 0/96 vocab &amp; idioms</div>
+          <div class="muted tnum" id="dpmExtras" style="padding-top:6px; border-top:1px solid var(--border);">DPM reading: 0/20 articles · 0/96 vocab &amp; idioms</div>
           <div class="row between fwrap" style="font-size:12px;">
             <span class="muted tnum" id="ovBooksStat">Books: Essential 0/123 SDs · Empower 0/53 chs</span>
             <button data-goto="books" class="btn-sm" style="min-height:28px; padding:2px 10px;">Open Books</button>
@@ -442,7 +489,7 @@
             <button data-goto="sheets" class="btn-sm">All Sheets</button>
           </div>
           <div id="nextList" class="col" style="gap:8px;"></div>
-          <div id="missingWrap" class="col" style="gap:6px; padding-top:8px; border-top:1px solid var(--border,#e2e8f0);"></div>
+          <div id="missingWrap" class="col" style="gap:6px; padding-top:8px; border-top:1px solid var(--border);"></div>
         </div>
 
         <div class="card col">
@@ -515,17 +562,39 @@
 
     <!-- TAB 3: CATCH-UP & MOCKS -->
     <section id="tab-plan" class="panel hidden col" style="gap:12px;">
-      <div class="card row between fwrap">
-        <div class="row fwrap">
-          <button id="subBtnCatch" class="btn-primary btn-sm">8-Day Catch-Up (24–31 Dec)</button>
-          <button id="subBtnMock" class="btn-sm">Mock Scores (<span id="mockCount">0</span>)</button>
+      <div class="card col" style="gap:10px;">
+        <div class="row between fwrap">
+          <div class="row fwrap">
+            <button id="subBtnCatch" class="btn-primary btn-sm">Daily &amp; Weekly Plan</button>
+            <button id="subBtnMock" class="btn-sm">Mock Scores (<span id="mockCount">0</span>)</button>
+          </div>
+          <div class="row fwrap" style="gap:6px;">
+            <button type="button" class="btn-sm" onclick="openSchedModal()">+ Update Schedule</button>
+            <span class="muted tnum" id="planSubStat">12.5h / day</span>
+          </div>
         </div>
-        <span class="muted tnum" id="planSubStat">0 / 0 blocks done</span>
+        <div id="planCapBar" class="row between fwrap" style="gap:8px; padding-top:6px; border-top:1px solid var(--border); font-size:12px;">
+          <div class="row" style="gap:8px; flex:1; min-width:200px;">
+            <span class="muted" style="white-space:nowrap;">Daily limit:</span>
+            <input id="dailyCapSlider" type="range" min="8" max="15" step="0.5" value="12.5" style="max-width:160px;" />
+            <strong class="tnum" id="dailyCapLbl">12.5 hrs</strong>
+          </div>
+          <div class="row fwrap" style="gap:6px;">
+            <button type="button" id="btnViewRolling" class="btn-primary btn-sm">Today + 6d</button>
+            <button type="button" id="btnViewWeekly" class="btn-sm">Weekly Roadmap</button>
+            <button type="button" id="btnViewLegacy" class="btn-sm">Dec 24–31</button>
+          </div>
+        </div>
       </div>
 
       <div id="subCatch" class="col" style="gap:12px;">
-        <div class="soft muted">Covers all <strong>746 uploaded Qs</strong> while protecting your live classes, <strong>26–27 Dec Bootcamp (6h/day)</strong>, and <strong>28 Dec Proctored LIVE Mock 8</strong>.</div>
-        <div id="catchGrid" class="grid g-2"></div>
+        <div id="autoPlanSummary" class="soft muted">Auto-calculates Today + 7 days using your <strong>12.5h/day</strong> limit. Anything unfinished rolls over automatically to tomorrow alongside new classes.</div>
+        <div id="rollingWrap" class="col" style="gap:12px;"></div>
+        <div id="weeklyWrap" class="hidden grid g-2"></div>
+        <div id="legacyWrap" class="hidden col" style="gap:10px;">
+          <div class="muted">Original 24–31 Dec catch-up checklist (kept for reference):</div>
+          <div id="catchGrid" class="grid g-2"></div>
+        </div>
       </div>
 
       <div id="subMock" class="hidden col" style="gap:12px;">
@@ -611,6 +680,7 @@
             <option value="SELF-STUDY">SELF-STUDY</option>
           </select>
           <button id="btnCalToday" class="btn-primary btn-sm">Today</button>
+          <button type="button" class="btn-sm" onclick="openSchedModal()">+ Update Schedule</button>
         </div>
         <div class="row between fwrap muted">
           <span id="calShown" class="tnum">Showing 25 of 124 days</span>
@@ -676,10 +746,10 @@
       </div>
 
       <!-- Batch Paste -->
-      <div style="border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
-        <button type="button" class="btn-sm" id="btnBatchToggle" style="background:transparent; border:none; padding:2px 0; color:var(--primary,#2563eb);">+ Batch paste multiple lines (offline)</button>
+      <div style="border-top:1px solid var(--border); padding-top:8px;">
+        <button type="button" class="btn-sm" id="btnBatchToggle" style="background:transparent; border:none; padding:2px 0; color:var(--primary);">+ Batch paste multiple lines (offline)</button>
         <div id="batchWrap" class="hidden col" style="gap:6px; margin-top:6px;">
-          <textarea id="batchTxt" rows="3" placeholder="Title | QA/VARC/LRDI/DPM | Qs | YYYY-MM-DD&#10;DPM 7 | DPM | 78 | 2026-12-27&#10;QA Class 07: Inequalities | QA | 50 | 2026-12-30" style="width:100%; font:inherit; font-size:12px; padding:8px; border-radius:9px; border:1px solid var(--border,#e2e8f0); background:var(--background,#f8fafc); color:var(--foreground,#0f172a);"></textarea>
+          <textarea id="batchTxt" rows="3" placeholder="Title | QA/VARC/LRDI/DPM | Qs | YYYY-MM-DD&#10;DPM 7 | DPM | 78 | 2026-12-27&#10;QA Class 07: Inequalities | QA | 50 | 2026-12-30" style="width:100%; font:inherit; font-size:12px; padding:8px; border-radius:9px; border:1px solid var(--border); background:var(--background); color:var(--foreground);"></textarea>
           <button type="button" id="btnBatchAdd" class="btn-sm">Add All Pasted Lines</button>
         </div>
       </div>
@@ -730,8 +800,8 @@
         </div>
         <span class="muted">Syncs to a <strong>private GitHub Gist</strong> on your own account. Your token stays only inside this device’s browser—never in backups or the Gist.</span>
         <details style="font-size:12px;">
-          <summary style="cursor:pointer; font-weight:600; color:var(--primary,#2563eb);">How to set up (one time, ~30 sec)</summary>
-          <ol style="margin:6px 0 0; padding-left:18px; color:var(--muted-foreground,#64748b); display:flex; flex-direction:column; gap:3px;">
+          <summary style="cursor:pointer; font-weight:600; color:var(--primary);">How to set up (one time, ~30 sec)</summary>
+          <ol style="margin:6px 0 0; padding-left:18px; color:var(--muted-foreground); display:flex; flex-direction:column; gap:3px;">
             <li>Open <strong>github.com/settings/tokens/new</strong> → check only <strong>gist</strong> → Generate token.</li>
             <li>Paste the token below and tap <strong>Smart Sync</strong> (auto-creates your private Gist &amp; shows its ID).</li>
             <li>On your phone &amp; laptop, paste the same <strong>Token</strong> + <strong>Gist ID</strong> → tap <strong>Pull</strong>.</li>
@@ -742,17 +812,22 @@
           <input id="syncToken" type="password" placeholder="ghp_... (stored locally only)" style="width:100%;" autocomplete="off" />
         </div>
         <div class="row" style="gap:6px;">
-          <input id="syncGistId" type="text" placeholder="Gist ID (leave blank on first device)" style="flex:1; min-width:0;" autocomplete="off" />
+          <input id="syncGistId" type="text" placeholder="Gist ID or URL (blank on 1st device)" style="flex:1; min-width:0;" autocomplete="off" />
           <button type="button" id="btnCopyGist" class="btn-sm">Copy ID</button>
         </div>
+        <div class="row" style="gap:6px;">
+          <label class="muted" style="white-space:nowrap;">This device:</label>
+          <input id="syncDevice" type="text" placeholder="Tablet / Phone / Laptop" style="flex:1; min-width:0; min-height:30px; padding:2px 8px;" />
+        </div>
         <label class="row muted" style="gap:6px; cursor:pointer;">
-          <input type="checkbox" id="syncAuto" checked style="width:15px; height:15px; accent-color:var(--primary,#2563eb);" />
+          <input type="checkbox" id="syncAuto" checked style="width:15px; height:15px; accent-color:var(--primary);" />
           Auto-sync changes whenever online
         </label>
         <div class="row fwrap" style="gap:6px;">
           <button type="button" id="btnSyncNow" class="btn-primary btn-sm">Smart Sync</button>
           <button type="button" id="btnSyncPush" class="btn-sm">Push ↑</button>
           <button type="button" id="btnSyncPull" class="btn-sm">Pull ↓</button>
+          <button type="button" id="btnSyncTest" class="btn-sm">Test</button>
           <button type="button" id="btnSyncClear" class="btn-sm btn-danger" style="margin-left:auto;">Clear Token</button>
         </div>
         <div class="muted" id="syncStatusText">Offline-first: all changes always save locally first.</div>
@@ -767,6 +842,75 @@
           <button id="btnImport">Import Backup</button>
           <input id="fileImport" type="file" accept=".json" class="hidden" />
           <button id="btnReset" class="btn-danger" style="margin-left:auto;">Reset All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Schedule Update Modal -->
+  <div id="schedModal" class="modal-bg hidden">
+    <div class="modal-box" style="max-width:460px; max-height:90vh; overflow-y:auto;">
+      <div class="row between">
+        <h2 id="schedModalTitle">Update Schedule (Offline)</h2>
+        <button type="button" id="btnSchedClose" class="btn-sm">✕</button>
+      </div>
+
+      <!-- Offline PDF Batch Schedule Importer -->
+      <div class="soft col" style="gap:6px;">
+        <div class="row between fwrap">
+          <strong style="font-size:12px;">Import Timetable PDF(s) (Offline)</strong>
+          <button type="button" id="btnSchPickPdf" class="btn-sm">Choose PDF(s)</button>
+          <input id="schPdfInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+        </div>
+        <span class="muted">Reads dates, timings &amp; Plus Batch classes straight from the PDF (no internet needed), deduplicates center columns, and lets you review before adding.</span>
+        <div id="schPdfStatus" class="muted hidden"></div>
+        <div id="schPdfPreview" class="col hidden" style="gap:6px; max-height:220px; overflow-y:auto; margin-top:4px;"></div>
+      </div>
+
+      <div class="col" style="gap:8px;">
+        <div class="grid g-2">
+          <div>
+            <label class="muted">Date</label>
+            <input id="schDate" type="date" style="width:100%;" />
+          </div>
+          <div>
+            <label class="muted">Type</label>
+            <select id="schTag" style="width:100%;">
+              <option value="CLASS">CLASS</option>
+              <option value="BOOK">BOOK</option>
+              <option value="TESTS">TESTS</option>
+              <option value="MOCK">MOCK</option>
+              <option value="ANALYSIS">ANALYSIS</option>
+              <option value="DPM">DPM</option>
+              <option value="BOOTCAMP">BOOTCAMP</option>
+              <option value="SELF-STUDY">SELF-STUDY</option>
+            </select>
+          </div>
+        </div>
+        <input id="schText" type="text" placeholder="e.g. 10:00–11:25 AM · Plus Batch QA 07: Inequalities" />
+        <div class="grid g-2">
+          <div>
+            <label class="muted">Est. Hours</label>
+            <input id="schHrs" type="number" min="0.25" max="12" step="0.25" value="1.5" style="width:100%;" />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <span class="muted" style="padding-bottom:8px;">Synced across devices ✓</span>
+          </div>
+        </div>
+        <input id="schMoveKey" type="hidden" />
+      </div>
+      <div style="border-top:1px solid var(--border); padding-top:8px;">
+        <button type="button" id="btnSchBatchToggle" class="btn-sm" style="background:transparent; border:none; padding:2px 0; color:var(--primary);">+ Batch paste timetable updates</button>
+        <div id="schBatchWrap" class="hidden col" style="gap:6px; margin-top:6px;">
+          <textarea id="schBatchTxt" rows="3" placeholder="YYYY-MM-DD | CLASS | 10:00–11:25 AM · QA 07 | 1.5&#10;2026-12-30 | TESTS | RC 04 (30 min) | 0.5" style="width:100%; font:inherit; font-size:12px; padding:8px; border-radius:9px; border:1px solid var(--border); background:var(--background); color:var(--foreground);"></textarea>
+          <button type="button" id="btnSchBatchAdd" class="btn-sm">Add All Schedule Lines</button>
+        </div>
+      </div>
+      <div class="row between fwrap">
+        <button type="button" id="btnSchResetOverrides" class="btn-sm btn-danger">Reset Custom Edits</button>
+        <div class="row">
+          <button type="button" id="btnSchCancel">Cancel</button>
+          <button type="button" id="btnSchSave" class="btn-primary">Save to Planner</button>
         </div>
       </div>
     </div>
@@ -861,6 +1005,9 @@
 
     function defaultState() {
       return {
+        updatedAt: 0,
+        updatedBy: '',
+        deletedIds: {},
         sheets: JSON.parse(JSON.stringify(DEFAULT_SHEETS)),
         planDone: {},
         sprintDone: {},
@@ -878,9 +1025,10 @@
         planSub: 'catch',
         bookSub: 'ess',
         bookFilter: 'ALL',
+        schedOverrides: { hidden: {}, custom: [] },
         studyLog: {},
         studySessions: [],
-        studyGoalMin: 540,
+        studyGoalMin: 750,
         pomoAuto: true,
         activeTimer: null
       };
@@ -913,7 +1061,11 @@
     let calLimit = 25;
 
     function save(skipSync) {
-      if (!skipSync) state.updatedAt = Date.now();
+      if (!skipSync) {
+        state.updatedAt = Date.now();
+        state.updatedBy = (typeof syncCfg !== 'undefined' && syncCfg.device) ? syncCfg.device : 'Device';
+        if (typeof syncCfg !== 'undefined') { syncCfg.dirty = true; try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch {} }
+      }
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
       if (!skipSync && typeof scheduleAutoSync === 'function') scheduleAutoSync();
     }
@@ -1065,7 +1217,7 @@
       document.getElementById('missingWrap').innerHTML = MISSING.map((m, i) => {
         const added = state.sheets.some(s => s.title.toLowerCase().includes(m.title.toLowerCase()));
         return `<div class="row between fwrap" style="font-size:12px;">
-          <span class="muted">Missing: <strong style="color:var(--foreground,#0f172a);">${esc(m.title)}</strong> — ${esc(m.topic)}</span>
+          <span class="muted">Missing: <strong style="color:var(--foreground);">${esc(m.title)}</strong> — ${esc(m.topic)}</span>
           ${added ? `<span class="pill pill-done">Added</span>` : `<button class="btn-sm" onclick="addMissing(${i})">+ Add</button>`}
         </div>`;
       }).join('');
@@ -1073,6 +1225,7 @@
       renderQuickTasks();
       renderSheets();
       renderCatchup();
+      if (typeof renderAutoPlan === 'function') renderAutoPlan();
       renderMocks();
       renderCalendar();
       if (typeof BOOKS_DATA !== 'undefined') renderBooks();
@@ -1097,13 +1250,13 @@
       const s = state.sheets.find(x => x.id === id);
       if (!s) return;
       s.doubts = Array.isArray(s.doubts) ? s.doubts : [];
-      toks.forEach(t => { if (!s.doubts.includes(t)) s.doubts.push(t); });
+      toks.forEach(t => { if (!s.doubts.includes(t)) s.doubts.push(t); }); s._ts = Date.now();
       inp.value = ''; save(); renderAll(); toast(`Added ${toks.join(', ')}`);
     }
     function remSheetDoubt(id, q) {
       const s = state.sheets.find(x => x.id === id);
       if (!s || !Array.isArray(s.doubts)) return;
-      s.doubts = s.doubts.filter(x => x !== q);
+      s.doubts = s.doubts.filter(x => x !== q); s._ts = Date.now();
       save(); renderAll();
     }
     function addBookDoubt(key) {
@@ -1139,7 +1292,7 @@
       if (!s || !s.parts) return;
       const arr = getArtChecks(s);
       arr[idx] = !arr[idx];
-      s.parts.artDone = arr.filter(Boolean).length;
+      s.parts.artDone = arr.filter(Boolean).length; s._ts = Date.now();
       save(); renderAll();
     }
     function setArtCount(id, val) {
@@ -1148,7 +1301,7 @@
       const tot = s.parts.artTotal;
       const c = Math.max(0, Math.min(tot, parseInt(val, 10) || 0));
       s.artChecks = Array.from({length: tot}, (_, i) => i < c);
-      s.parts.artDone = c;
+      s.parts.artDone = c; s._ts = Date.now();
       save(); renderAll();
     }
     function toggleArtExp(id) { expandedArts[id] = !expandedArts[id]; renderSheets(); }
@@ -1282,14 +1435,14 @@
                 </div>
                 <div class="track" style="height:6px;"><div class="fill ${artD===artT?'fill-ok':'fill-va'}" style="width:${artPct.toFixed(0)}%"></div></div>
                 ${aExp ? `<div class="col" style="gap:4px; margin-top:2px;">
-                  ${artTitles.map((at, idx) => `<label class="check-row" style="padding:6px 8px; background:var(--card,#fff); align-items:flex-start;">
+                  ${artTitles.map((at, idx) => `<label class="check-row" style="padding:6px 8px; background:var(--card); align-items:flex-start;">
                     <input type="checkbox" ${artChecks[idx]?'checked':''} onchange="toggleArtIdx('${s.id}', ${idx})" />
                     <span class="${artChecks[idx]?'strike':''}" style="line-height:1.35;">${esc(at)}</span>
                   </label>`).join('')}
                 </div>` : ''}
               </div>
-              <div style="border-top:1px solid var(--border,#e2e8f0); padding-top:4px;">
-                <button class="btn-sm" style="width:100%; display:flex; justify-content:space-between; background:transparent; border:none; padding:4px 0; color:var(--primary,#2563eb);" onclick="toggleExp('${s.id}')">
+              <div style="border-top:1px solid var(--border); padding-top:4px;">
+                <button class="btn-sm" style="width:100%; display:flex; justify-content:space-between; background:transparent; border:none; padding:4px 0; color:var(--primary);" onclick="toggleExp('${s.id}')">
                   <span>${exp?'Hide':'Show'} Q breakdown (RC / QA / LR / Vocab)</span><span>${exp?'▲':'▼'}</span>
                 </button>
                 ${exp ? `<div class="col" style="gap:5px; margin-top:4px;">
@@ -1302,7 +1455,7 @@
             })() : ''}
 
             <!-- Doubt Questions Tracker -->
-            <div class="col" style="gap:5px; border-top:1px solid var(--border,#e2e8f0); padding-top:8px;">
+            <div class="col" style="gap:5px; border-top:1px solid var(--border); padding-top:8px;">
               <div class="row" style="gap:6px;">
                 <input id="dinp-${s.id}" type="text" placeholder="Doubt Q# (e.g. 12, 27, 45)..." onkeydown="if(event.key==='Enter')addSheetDoubt('${s.id}')" style="flex:1; min-width:0; min-height:30px; padding:2px 8px;" />
                 <button class="btn-sm" style="min-height:30px; padding:2px 10px;" onclick="addSheetDoubt('${s.id}')">+ Doubt</button>
@@ -1363,9 +1516,9 @@
     }
 
     const MOCK_CATS = {
-      indore: { name:'IPMAT Indore', short:'Indore', max:360, labels:['QA (SA)','QA (MCQ)','VA'], sample:'e.g. LIVE Mock 8', color:'var(--chart-1,#2563eb)' },
-      rohtak: { name:'IPMAT Rohtak', short:'Rohtak', max:480, labels:['QA','LR','VA'], sample:'e.g. Rohtak Mock 01', color:'var(--chart-2,#0891b2)' },
-      jipmat: { name:'JIPMAT', short:'JIPMAT', max:400, labels:['QA','LR','VA'], sample:'e.g. JIPMAT Mock 01', color:'var(--chart-3,#d97706)' }
+      indore: { name:'IPMAT Indore', short:'Indore', max:360, labels:['QA (SA)','QA (MCQ)','VA'], sample:'e.g. LIVE Mock 8', color:'var(--chart-1)' },
+      rohtak: { name:'IPMAT Rohtak', short:'Rohtak', max:480, labels:['QA','LR','VA'], sample:'e.g. Rohtak Mock 01', color:'var(--chart-2)' },
+      jipmat: { name:'JIPMAT', short:'JIPMAT', max:400, labels:['QA','LR','VA'], sample:'e.g. JIPMAT Mock 01', color:'var(--chart-3)' }
     };
     let mkCat = 'indore';
     let mkFilter = 'ALL';
@@ -1462,17 +1615,17 @@
         m
       }));
       const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const lineCol = isSingle ? metaF.color : 'var(--primary,#2563eb)';
+      const lineCol = isSingle ? metaF.color : 'var(--primary)';
       document.getElementById('mkChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:460px; display:block;">
         ${pts.length > 1 ? `<polyline fill="none" stroke="${lineCol}" stroke-width="2.5" points="${poly}" />` : ''}
         ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.8" fill="${MOCK_CATS[p.m.cat].color}" />
-          <text x="${p.x.toFixed(1)}" y="${(p.y-9).toFixed(1)}" text-anchor="middle" fill="var(--foreground,#0f172a)" font-size="12" font-weight="700">${isSingle ? p.val : p.val + '%'}</text>
-          <text x="${p.x.toFixed(1)}" y="${H-6}" text-anchor="middle" fill="var(--muted-foreground,#64748b)" font-size="12">${esc(p.m.date.slice(5))}</text>`).join('')}
+          <text x="${p.x.toFixed(1)}" y="${(p.y-9).toFixed(1)}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">${isSingle ? p.val : p.val + '%'}</text>
+          <text x="${p.x.toFixed(1)}" y="${H-6}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${esc(p.m.date.slice(5))}</text>`).join('')}
       </svg>
       ${!isSingle ? `<div class="row fwrap muted" style="gap:10px; margin-top:4px; font-size:12px;">
-        <span>● <span style="color:var(--chart-1,#2563eb);">Indore (%)</span></span>
-        <span>● <span style="color:var(--chart-2,#0891b2);">Rohtak (%)</span></span>
-        <span>● <span style="color:var(--chart-3,#d97706);">JIPMAT (%)</span></span>
+        <span>● <span style="color:var(--chart-1);">Indore (%)</span></span>
+        <span>● <span style="color:var(--chart-2);">Rohtak (%)</span></span>
+        <span>● <span style="color:var(--chart-3);">JIPMAT (%)</span></span>
       </div>` : ''}`;
 
       document.getElementById('mkList').innerHTML = mks.slice().reverse().map(m => {
@@ -1496,45 +1649,328 @@
       }).join('');
     }
 
+    // ---- SCHEDULE OVERRIDES (OFFLINE TIMETABLE EDITS) ----
+    const MONTHS_MAP = { Jan:'01', Feb:'02', Mar:'03', Apr:'04', May:'05', Jun:'06', Jul:'07', Aug:'08', Sep:'09', Oct:'10', Nov:'11', Dec:'12' };
+    function plannerDateToIso(label) {
+      const m = String(label).match(/(\d{2})\s+([A-Za-z]{3})\s+(\d{4})/);
+      if (!m) return '';
+      return `${m[3]}-${MONTHS_MAP[m[2]] || '01'}-${m[1]}`;
+    }
+    function isoToShortLabel(iso) {
+      const d = new Date(iso + 'T12:00:00');
+      if (isNaN(d)) return iso;
+      return d.toLocaleDateString('en-GB', { weekday:'short', day:'2-digit', month:'short', year:'numeric' }).replace(/^([A-Za-z]+)\s/, '$1, ');
+    }
+    function ensureOverrides() {
+      state.schedOverrides = state.schedOverrides || { hidden: {}, custom: [] };
+      state.schedOverrides.hidden = state.schedOverrides.hidden || {};
+      state.schedOverrides.custom = Array.isArray(state.schedOverrides.custom) ? state.schedOverrides.custom : [];
+      return state.schedOverrides;
+    }
+    function estTaskHrs(tag, text) {
+      const hm = String(text).match(/(\d+(?:\.\d+)?)\s*hr/i);
+      if (hm) return Number(hm[1]);
+      const mm = String(text).match(/(\d+)\s*min/i);
+      if (mm) return Math.round((Number(mm[1]) / 60) * 100) / 100;
+      const defs = { CLASS:1.5, BOOK:1, TESTS:0.75, MOCK:3, ANALYSIS:2, DPM:3, BOOTCAMP:6, 'SELF-STUDY':0.5 };
+      return defs[tag] || 1;
+    }
+    // Build unified day list combining PLANNER_RAW + offline overrides
+    function getUnifiedDays() {
+      const ov = ensureOverrides();
+      const map = {};
+      PLANNER_RAW.forEach(([dateLabel, hrs, phaseNum, items], di) => {
+        const iso = plannerDateToIso(dateLabel);
+        if (!iso) return;
+        const list = [];
+        items.forEach(([tag, text], ti) => {
+          const key = `${di}_${ti}`;
+          if (ov.hidden[key]) return;
+          list.push({ key, kind:'base', di, ti, iso, tag, text, hrs:estTaskHrs(tag, text), done:!!state.planDone[key] });
+        });
+        map[iso] = { di, iso, dateLabel, hrs, phaseNum, items:list };
+      });
+      ov.custom.forEach(c => {
+        if (!c || !c.date || !c.text) return;
+        if (!map[c.date]) {
+          map[c.date] = { di:-1, iso:c.date, dateLabel:isoToShortLabel(c.date), hrs:0, phaseNum:c.date >= '2027-02-16' ? 2 : 1, items:[] };
+        }
+        const key = 'ov_' + c.id;
+        map[c.date].items.push({ key, kind:'custom', cid:c.id, iso:c.date, tag:c.tag || 'CLASS', text:c.text, hrs:Number(c.hrs) || estTaskHrs(c.tag, c.text), done:!!state.planDone[key] });
+      });
+      return Object.values(map).sort((a,b) => a.iso.localeCompare(b.iso));
+    }
+
+    function openSchedModal(moveKey, preDate, preTag, preText, preHrs) {
+      document.getElementById('schMoveKey').value = moveKey || '';
+      document.getElementById('schedModalTitle').textContent = moveKey ? 'Move / Edit Schedule Item' : 'Update Schedule (Offline)';
+      document.getElementById('schDate').value = preDate || TODAY_ISO;
+      document.getElementById('schTag').value = preTag || 'CLASS';
+      document.getElementById('schText').value = preText || '';
+      document.getElementById('schHrs').value = preHrs || 1.5;
+      document.getElementById('schBatchWrap').classList.add('hidden');
+      pendingSchedPdfs = []; renderSchPdfPreview(); document.getElementById('schPdfStatus').classList.add('hidden');
+      document.getElementById('schedModal').classList.remove('hidden');
+    }
+    function hideBasePlanItem(key) {
+      const ov = ensureOverrides();
+      ov.hidden[key] = true;
+      save(); renderAll(); toast('Removed from schedule');
+    }
+    function delCustomPlanItem(cid) {
+      const ov = ensureOverrides();
+      state.deletedIds = state.deletedIds || {};
+      state.deletedIds[cid] = Date.now();
+      ov.custom = ov.custom.filter(x => x.id !== cid);
+      save(); renderAll(); toast('Removed schedule item');
+    }
+
+    // ---- DYNAMIC 12–13h/DAY AUTO-ROLLOVER & WEEKLY ROADMAP ----
+    let planViewMode = 'rolling'; // 'rolling' | 'weekly' | 'legacy'
+    function setPlanView(v) {
+      planViewMode = v;
+      document.getElementById('rollingWrap').classList.toggle('hidden', v !== 'rolling');
+      document.getElementById('weeklyWrap').classList.toggle('hidden', v !== 'weekly');
+      document.getElementById('legacyWrap').classList.toggle('hidden', v !== 'legacy');
+      document.getElementById('btnViewRolling').className = v === 'rolling' ? 'btn-primary btn-sm' : 'btn-sm';
+      document.getElementById('btnViewWeekly').className = v === 'weekly' ? 'btn-primary btn-sm' : 'btn-sm';
+      document.getElementById('btnViewLegacy').className = v === 'legacy' ? 'btn-primary btn-sm' : 'btn-sm';
+    }
+
+    function addDaysIso(iso, n) {
+      const d = new Date(iso + 'T12:00:00');
+      d.setDate(d.getDate() + n);
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    function renderAutoPlan() {
+      const capHrs = Math.max(4, Math.min(16, (Number(state.studyGoalMin || 750)) / 60));
+      const sl = document.getElementById('dailyCapSlider');
+      const lbl = document.getElementById('dailyCapLbl');
+      if (sl) sl.value = capHrs;
+      if (lbl) lbl.textContent = `${capHrs % 1 === 0 ? capHrs : capHrs.toFixed(1)} hrs`;
+      if (state.planSub === 'catch') {
+        document.getElementById('planSubStat').textContent = `Limit: ${capHrs.toFixed(1)}h / day`;
+      }
+
+      const days = getUnifiedDays();
+      const dayByIso = {};
+      days.forEach(d => { dayByIso[d.iso] = d; });
+
+      // 1. Gather OVERDUE unfinished scheduled items (< TODAY_ISO) -> auto-rollover!
+      const overdueItems = [];
+      days.forEach(d => {
+        if (d.iso < TODAY_ISO) {
+          d.items.forEach(it => {
+            if (!it.done) overdueItems.push({ ...it, origDate: d.iso.slice(5) });
+          });
+        }
+      });
+
+      // 2. Gather unfinished SHEETS/DPMs sorted oldest-due first (estimate ~1.5 min/Q for QA/LR, ~1.2 min/Q for RC/VA, ~2.5h/DPM)
+      const sheetQueue = state.sheets
+        .filter(s => s.solved < s.total)
+        .sort((a,b) => a.due.localeCompare(b.due))
+        .map(s => {
+          const rem = s.total - s.solved;
+          const hrs = s.type === 'DPM' ? Math.max(0.5, Math.round((rem / 30) * 10) / 10) : Math.max(0.5, Math.round((rem / 32) * 10) / 10);
+          return { id: s.id, title: s.title, rem, hrs, due: s.due, dueLabel: s.dueLabel, isBacklog: s.due < TODAY_ISO, section: s.section };
+        });
+
+      // 3. Allocate into Today + next 6 days without exceeding capHrs
+      const sheetPool = sheetQueue.map(x => ({ ...x }));
+      const taskPool = overdueItems.slice();
+      const planDays = [];
+      let totalOverdueQs = sheetQueue.filter(x => x.isBacklog).reduce((a,x) => a + x.rem, 0);
+
+      for (let off = 0; off < 7; off++) {
+        const iso = addDaysIso(TODAY_ISO, off);
+        const dayObj = dayByIso[iso];
+        const scheduled = dayObj ? dayObj.items.slice() : [];
+        const schedHrs = scheduled.reduce((a,it) => a + (it.done ? 0 : it.hrs), 0);
+        let freeHrs = Math.max(0, Math.round((capHrs - schedHrs) * 100) / 100);
+        const rolledTasks = [];
+        const sheetChunks = [];
+
+        // First fit overdue scheduled tasks (skip DPM duplicates if user only wants top 4/day to keep clean)
+        while (taskPool.length && freeHrs >= 0.4 && rolledTasks.length < 4) {
+          const t = taskPool[0];
+          const cost = Math.min(t.hrs, freeHrs);
+          if (t.hrs <= freeHrs + 0.1) {
+            rolledTasks.push(taskPool.shift());
+            freeHrs = Math.max(0, Math.round((freeHrs - t.hrs) * 100) / 100);
+          } else {
+            break;
+          }
+        }
+
+        // Next fill remaining hours with unfinished Sheets/DPMs (oldest backlog first!)
+        while (sheetPool.length && freeHrs >= 0.35) {
+          const sh = sheetPool[0];
+          const takeHrs = Math.min(sh.hrs, freeHrs);
+          const qRate = Math.max(20, Math.round(sh.rem / Math.max(0.25, sh.hrs)));
+          const takeQs = takeHrs >= sh.hrs - 0.05 ? sh.rem : Math.max(5, Math.min(sh.rem, Math.round(takeHrs * qRate)));
+          sheetChunks.push({ id: sh.id, title: sh.title, qs: takeQs, hrs: Math.round(takeHrs * 10) / 10, isBacklog: sh.isBacklog, clears: takeQs >= sh.rem });
+          sh.rem -= takeQs;
+          sh.hrs = Math.max(0, Math.round((sh.hrs - takeHrs) * 10) / 10);
+          freeHrs = Math.max(0, Math.round((freeHrs - takeHrs) * 100) / 100);
+          if (sh.rem <= 0) sheetPool.shift();
+        }
+
+        const usedHrs = Math.round((capHrs - freeHrs) * 10) / 10;
+        planDays.push({ iso, label: off === 0 ? `Today · ${isoToShortLabel(iso).replace(/,\s*\d{4}$/,'')}` : (off === 1 ? `Tomorrow · ${isoToShortLabel(iso).replace(/,\s*\d{4}$/,'')}` : isoToShortLabel(iso).replace(/,\s*\d{4}$/,'')), scheduled, rolledTasks, sheetChunks, usedHrs, freeHrs, schedHrs });
+      }
+
+      const unallocQs = sheetPool.reduce((a,x) => a + x.rem, 0);
+      const sumEl = document.getElementById('autoPlanSummary');
+      if (sumEl) {
+        sumEl.innerHTML = `<strong>Dynamic Auto-Plan (${capHrs.toFixed(1)}h/day):</strong> `
+          + `Overdue tasks rolling in: <strong>${overdueItems.length}</strong> · Backlog sheet Qs: <strong>${totalOverdueQs}</strong> · `
+          + (unallocQs === 0
+              ? `<span style="color:var(--success); font-weight:700;">All uploaded sheets fit within the next 7 days!</span>`
+              : `<strong>${unallocQs} Qs</strong> spill beyond day 7 (keeps rolling automatically).`)
+          + ` <span class="muted">Tick items done and the queue updates live.</span>`;
+      }
+
+      // Render 7-Day Rolling Cards
+      const rWrap = document.getElementById('rollingWrap');
+      if (rWrap) {
+        rWrap.innerHTML = planDays.map((pd, idx) => {
+          const pct = Math.min(100, (pd.usedHrs / capHrs) * 100);
+          const over = pd.schedHrs > capHrs;
+          return `<div class="card col" style="gap:9px; ${idx===0?'border-color:var(--primary);':''}">
+            <div class="row between fwrap">
+              <div class="row fwrap" style="gap:6px;">
+                <h3>${esc(pd.label)}</h3>
+                ${idx===0?'<span class="pill pill-up">Focus Now</span>':''}
+                ${over?'<span class="pill pill-backlog">Heavy Day</span>':''}
+              </div>
+              <span class="pill tnum">${pd.usedHrs}h / ${capHrs.toFixed(1)}h</span>
+            </div>
+            <div class="track" style="height:6px;"><div class="fill ${over?'':(pct>=90?'fill-ok':'')}" style="width:${pct.toFixed(0)}%; ${over?'background:var(--error);':''}"></div></div>
+
+            ${pd.scheduled.length ? `<div class="col" style="gap:4px;">
+              <div class="muted" style="font-weight:700;">Scheduled Today (${pd.schedHrs.toFixed(1)}h left)</div>
+              ${pd.scheduled.map(it => `<label class="check-row" style="padding:7px 9px;">
+                <input type="checkbox" ${it.done?'checked':''} onchange="togglePlan('${it.key}')" />
+                <span class="tag">${esc(it.tag)}</span>
+                <span class="${it.done?'strike':''}" style="flex:1; min-width:0;">${esc(it.text)} <span class="muted">(${it.hrs}h)</span></span>
+              </label>`).join('')}
+            </div>` : ''}
+
+            ${pd.sheetChunks.length ? `<div class="col" style="gap:4px;">
+              <div class="muted" style="font-weight:700;">Backlog &amp; Sheet Solving (auto-filled)</div>
+              ${pd.sheetChunks.map(sc => `<div class="soft row between fwrap" style="padding:7px 9px; font-size:12px;">
+                <div style="min-width:0; flex:1;">
+                  <strong>${esc(sc.title)}</strong>
+                  ${sc.isBacklog?'<span class="pill pill-backlog" style="margin-left:5px; padding:0 6px;">Backlog</span>':''}
+                  <div class="muted tnum">Solve <strong>${sc.qs} Qs</strong> (~${sc.hrs}h)${sc.clears?' · finishes sheet!':''}</div>
+                </div>
+                <button type="button" class="btn-sm btn-primary" onclick="addQs('${sc.id}', ${sc.qs});">+${sc.qs} Done</button>
+              </div>`).join('')}
+            </div>` : ''}
+
+            ${pd.rolledTasks.length ? `<div class="col" style="gap:4px;">
+              <div class="muted" style="font-weight:700;">Rolled-Over Missed Tasks</div>
+              ${pd.rolledTasks.map(it => `<label class="check-row" style="padding:6px 9px;">
+                <input type="checkbox" ${it.done?'checked':''} onchange="togglePlan('${it.key}')" />
+                <span class="tag">${esc(it.tag)}</span>
+                <span style="flex:1; min-width:0;">${esc(it.text)} <span class="muted">[from ${it.origDate}]</span></span>
+              </label>`).join('')}
+            </div>` : ''}
+
+            ${(!pd.scheduled.length && !pd.sheetChunks.length && !pd.rolledTasks.length) ? `<div class="soft muted">Open buffer day (${capHrs.toFixed(1)}h free for Essential / Empower SDs &amp; revision).</div>` : ''}
+          </div>`;
+        }).join('');
+      }
+
+      // Render 4-Week Roadmap
+      const wWrap = document.getElementById('weeklyWrap');
+      if (wWrap) {
+        const weeks = [];
+        for (let w = 0; w < 4; w++) {
+          const wStart = addDaysIso(TODAY_ISO, w * 7);
+          const wEnd = addDaysIso(TODAY_ISO, w * 7 + 6);
+          const wDays = days.filter(d => d.iso >= wStart && d.iso <= wEnd);
+          let cls = 0, mks = 0, tsts = 0, hrs = 0, doneCnt = 0, totCnt = 0;
+          wDays.forEach(d => d.items.forEach(it => {
+            totCnt++; if (it.done) doneCnt++;
+            hrs += it.hrs;
+            if (it.tag === 'CLASS') cls++;
+            if (it.tag === 'MOCK') mks++;
+            if (it.tag === 'TESTS') tsts++;
+          }));
+          const capWk = Math.round(capHrs * 7);
+          const freeWk = Math.max(0, Math.round(capWk - hrs));
+          weeks.push({ w: w+1, wStart, wEnd, cls, mks, tsts, hrs: Math.round(hrs), capWk, freeWk, doneCnt, totCnt });
+        }
+        wWrap.innerHTML = weeks.map(wk => `<div class="card col" style="gap:8px;">
+          <div class="row between fwrap">
+            <h3>Week ${wk.w} · ${wk.wStart.slice(5)} → ${wk.wEnd.slice(5)}</h3>
+            <span class="pill tnum">${wk.doneCnt}/${wk.totCnt} done</span>
+          </div>
+          <div class="muted tnum">Scheduled: <strong>${wk.hrs}h</strong> · Budget: <strong>${wk.capWk}h</strong> · For backlog/books: <strong>${wk.freeWk}h</strong></div>
+          <div class="row fwrap" style="gap:6px; font-size:12px;">
+            <span class="pill">Classes: ${wk.cls}</span>
+            <span class="pill">Mocks: ${wk.mks}</span>
+            <span class="pill">Tests: ${wk.tsts}</span>
+          </div>
+          <div class="track"><div class="fill" style="width:${wk.totCnt?(wk.doneCnt/wk.totCnt*100).toFixed(0):0}%"></div></div>
+        </div>`).join('');
+      }
+    }
+
     function renderCalendar() {
       const q = (document.getElementById('calSearch').value || '').trim().toLowerCase();
       const ph = document.getElementById('calPhase').value;
       const tg = document.getElementById('calTag').value;
       const out = [];
-      PLANNER_RAW.forEach(([date, hrs, phaseNum, items], di) => {
-        if (ph !== 'ALL' && String(phaseNum) !== ph) return;
+      getUnifiedDays().forEach(d => {
+        if (ph !== 'ALL' && String(d.phaseNum) !== ph) return;
         const matched = [];
-        items.forEach(([tag, text], ti) => {
-          if (tg !== 'ALL' && tag !== tg) return;
-          if (q && !(date.toLowerCase().includes(q) || tag.toLowerCase().includes(q) || text.toLowerCase().includes(q))) return;
-          matched.push({ ti, tag, text, done: !!state.planDone[`${di}_${ti}`] });
+        d.items.forEach(it => {
+          if (tg !== 'ALL' && it.tag !== tg) return;
+          if (q && !(d.dateLabel.toLowerCase().includes(q) || d.iso.includes(q) || it.tag.toLowerCase().includes(q) || it.text.toLowerCase().includes(q))) return;
+          matched.push(it);
         });
-        if (matched.length) out.push({ di, date, hrs, phaseNum, matched });
+        if (matched.length) out.push({ ...d, matched });
       });
       document.getElementById('calShown').textContent = `Showing ${Math.min(calLimit, out.length)} of ${out.length} days`;
       document.getElementById('calList').innerHTML = out.slice(0, calLimit).map(d => {
-        const isToday = d.date === TODAY_LABEL;
+        const isToday = d.iso === TODAY_ISO;
         const dn = d.matched.filter(i => i.done).length;
-        return `<div id="cd-${d.di}" class="card col" style="gap:8px; ${isToday?'border-color:var(--primary,#2563eb);':''}">
+        const sumH = Math.round(d.matched.reduce((a,i) => a + i.hrs, 0) * 10) / 10;
+        return `<div id="cd-${d.iso}" class="card col" style="gap:8px; ${isToday?'border-color:var(--primary);':''}">
           <div class="row between fwrap">
             <div class="row fwrap" style="gap:6px;">
-              <h3>${esc(d.date)}</h3>
+              <h3>${esc(d.dateLabel)}</h3>
               ${isToday?`<span class="pill pill-up">Today</span>`:''}
-              <span class="muted">Phase ${d.phaseNum} · ${d.hrs}h</span>
+              <span class="muted">Phase ${d.phaseNum} · ${sumH}h</span>
             </div>
-            <span class="muted tnum">${dn}/${d.matched.length}</span>
+            <div class="row" style="gap:6px;">
+              <span class="muted tnum">${dn}/${d.matched.length}</span>
+              <button type="button" class="btn-sm" style="min-height:26px; padding:0 8px;" onclick="openSchedModal('','${d.iso}','CLASS','',1.5)">+ Add</button>
+            </div>
           </div>
           <div class="col" style="gap:5px;">
             ${d.matched.map(it => {
               const guide = it.tag === 'BOOK' ? bookGuideHtml(it.text) : '';
-              return `<label class="check-row">
-                <input type="checkbox" ${it.done?'checked':''} onchange="togglePlan('${d.di}_${it.ti}')" />
-                <span class="tag">${esc(it.tag)}</span>
-                <div style="min-width:0; flex:1;">
-                  <div class="${it.done?'strike':''}">${esc(it.text)}</div>
-                  ${guide}
+              const safeTxt = esc(it.text).replace(/'/g, '&#39;');
+              const delAct = it.kind === 'custom' ? `delCustomPlanItem('${it.cid}')` : `hideBasePlanItem('${it.key}')`;
+              return `<div class="check-row" style="justify-content:space-between; align-items:flex-start;">
+                <label class="row" style="flex:1; min-width:0; align-items:flex-start; cursor:pointer;">
+                  <input type="checkbox" ${it.done?'checked':''} onchange="togglePlan('${it.key}')" />
+                  <span class="tag">${esc(it.tag)}</span>
+                  <div style="min-width:0; flex:1;">
+                    <div class="${it.done?'strike':''}">${esc(it.text)} ${it.kind==='custom'?'<span class="pill" style="padding:0 5px; font-size:11px;">Updated</span>':''}</div>
+                    ${guide}
+                  </div>
+                </label>
+                <div class="row" style="gap:3px; flex-shrink:0;">
+                  <button type="button" class="btn-sm" style="min-height:24px; padding:0 6px;" title="Move/Edit" onclick="openSchedModal('${it.key}','${d.iso}','${it.tag}','${safeTxt}',${it.hrs})">✎</button>
+                  <button type="button" class="btn-sm btn-danger" style="min-height:24px; padding:0 6px;" title="Remove" onclick="${delAct}">✕</button>
                 </div>
-              </label>`;
+              </div>`;
             }).join('')}
           </div>
         </div>`;
@@ -1547,7 +1983,7 @@
     function setQs(id, v) {
       const s = state.sheets.find(x => x.id === id); if (!s) return;
       const c = Math.max(0, Math.min(s.total, parseInt(v, 10) || 0));
-      s.solved = c;
+      s.solved = c; s._ts = Date.now();
       if (s.parts) {
         if (c === 0) { s.parts.rcDone = 0; s.parts.qaDone = 0; s.parts.lrDone = 0; }
         else if (c === s.total) { s.parts.rcDone = s.parts.rcTotal; s.parts.qaDone = s.parts.qaTotal; s.parts.lrDone = s.parts.lrTotal; s.parts.artDone = s.parts.artTotal; s.parts.vocDone = s.parts.vocTotal; }
@@ -1560,11 +1996,11 @@
       const s = state.sheets.find(x => x.id === id); if (!s || !s.parts) return;
       const dk = k + 'Done', tk = k + 'Total';
       s.parts[dk] = d === s.parts[tk] ? (s.parts[dk] === s.parts[tk] ? 0 : s.parts[tk]) : Math.max(0, Math.min(s.parts[tk], s.parts[dk] + d));
-      if (['rc','qa','lr'].includes(k)) s.solved = s.parts.rcDone + s.parts.qaDone + s.parts.lrDone;
+      if (['rc','qa','lr'].includes(k)) s.solved = s.parts.rcDone + s.parts.qaDone + s.parts.lrDone; s._ts = Date.now();
       save(); renderAll();
     }
-    function setMeta(id, k, v) { const s = state.sheets.find(x => x.id === id); if (s) { s[k] = v; save(); } }
-    function delSheet(id) { state.sheets = state.sheets.filter(x => x.id !== id); save(); renderAll(); toast('Removed'); }
+    function setMeta(id, k, v) { const s = state.sheets.find(x => x.id === id); if (s) { s[k] = v; s._ts = Date.now(); save(); } }
+    function delSheet(id) { state.deletedIds = state.deletedIds || {}; state.deletedIds[id] = Date.now(); state.sheets = state.sheets.filter(x => x.id !== id); save(); renderAll(); toast('Removed'); }
     function addMissing(i) {
       const m = MISSING[i]; if (!m) return;
       const obj = { id:'c_'+Date.now(), title:m.title, subtitle:m.topic, type:m.type, section:m.section, total:m.total, solved:0, due:m.due, dueLabel:m.due.slice(5), meta:`${m.total} Qs`, notes:'', errors:0, custom:true };
@@ -1572,19 +2008,19 @@
       state.sheets.push(obj); save(); renderAll(); toast(`Added ${m.title}`);
     }
     function toggleQt(id) { const t = state.quickTasks.find(x => x.id === id); if (t) { t.done = !t.done; save(); renderQuickTasks(); } }
-    function delQt(id) { state.quickTasks = state.quickTasks.filter(x => x.id !== id); save(); renderQuickTasks(); }
+    function delQt(id) { state.deletedIds = state.deletedIds || {}; state.deletedIds[id] = Date.now(); state.quickTasks = state.quickTasks.filter(x => x.id !== id); save(); renderQuickTasks(); }
     function toggleSprint(id) { state.sprintDone[id] = !state.sprintDone[id]; save(); renderCatchup(); }
     function togglePlan(k) { state.planDone[k] = !state.planDone[k]; save(); renderAll(); }
-    function delMock(id) { state.mocks = state.mocks.filter(x => x.id !== id); save(); renderMocks(); }
+    function delMock(id) { state.deletedIds = state.deletedIds || {}; state.deletedIds[id] = Date.now(); state.mocks = state.mocks.filter(x => x.id !== id); save(); renderMocks(); }
 
     function switchTab(t, skip) {
-      state.tab = t; if (!skip) save();
+      state.tab = t; if (!skip) save(true);
       document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-' + t).classList.remove('hidden');
       document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
     }
     function setPlanSub(sub) {
-      state.planSub = sub; save();
+      state.planSub = sub; save(true);
       const c = sub === 'catch';
       document.getElementById('subCatch').classList.toggle('hidden', !c);
       document.getElementById('subMock').classList.toggle('hidden', c);
@@ -1596,7 +2032,7 @@
     // Bindings
     document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { switchTab(b.dataset.tab); window.scrollTo(0, 0); }));
     document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.goto)));
-    document.querySelectorAll('#sheetFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.f; save(); renderSheets(); }));
+    document.querySelectorAll('#sheetFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.f; save(true); renderSheets(); }));
     document.getElementById('paceSlider').addEventListener('input', e => { state.paceDays = Number(e.target.value); save(); renderAll(); });
     document.getElementById('subBtnCatch').addEventListener('click', () => setPlanSub('catch'));
     document.getElementById('subBtnMock').addEventListener('click', () => setPlanSub('mock'));
@@ -1632,7 +2068,7 @@
     document.getElementById('btnCalToday').addEventListener('click', () => {
       document.getElementById('calSearch').value = ''; document.getElementById('calPhase').value = 'ALL'; document.getElementById('calTag').value = 'ALL';
       calLimit = 25; renderCalendar();
-      setTimeout(() => { const el = document.getElementById('cd-3'); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
+      setTimeout(() => { const el = document.getElementById('cd-' + TODAY_ISO); if (el) el.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
     });
 
     // ---- PROGRESS GRAPHS & 7-DAY STUDY TIME CHART ----
@@ -1656,9 +2092,9 @@
       document.getElementById('ovDonutPct').textContent = `${pct.toFixed(0)}%`;
 
       const sources = [
-        { label:'Sheets & DPMs', s: st.shSolved, t: st.shTotal, col:'var(--chart-1,#2563eb)' },
-        { label:'Essential (~30/SD)', s: st.essQSol, t: st.essQTot, col:'var(--chart-2,#0891b2)' },
-        { label:'Empower (25/SD)', s: st.empQSol, t: st.empQTot, col:'var(--chart-3,#d97706)' }
+        { label:'Sheets & DPMs', s: st.shSolved, t: st.shTotal, col:'var(--chart-1)' },
+        { label:'Essential (~30/SD)', s: st.essQSol, t: st.essQTot, col:'var(--chart-2)' },
+        { label:'Empower (25/SD)', s: st.empQSol, t: st.empQTot, col:'var(--chart-3)' }
       ];
       document.getElementById('ovSourceGraph').innerHTML = sources.map(src => {
         const sp = src.t ? (src.s / src.t) * 100 : 0;
@@ -1673,7 +2109,7 @@
       }).join('');
 
       // 7-day study time bar chart
-      const goalMin = Math.max(60, Number(state.studyGoalMin || 540));
+      const goalMin = Math.max(60, Number(state.studyGoalMin || 750));
       const log = state.studyLog || {};
       const days = [];
       let weekSum = 0;
@@ -1698,15 +2134,15 @@
         const x = padL + idx * (bw + gap) + 8;
         const bh = Math.max(d.v ? 5 : 2, (d.v / maxV) * ch);
         const y = padT + ch - bh;
-        const col = d.v >= goalMin ? 'var(--success,#16a34a)' : d.isToday ? 'var(--primary,#2563eb)' : 'var(--chart-2,#0891b2)';
+        const col = d.v >= goalMin ? 'var(--success)' : d.isToday ? 'var(--primary)' : 'var(--chart-2)';
         const valTxt = d.v ? (d.v >= 60 ? (d.v/60).toFixed(1)+'h' : d.v+'m') : '';
         return `<rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${bh.toFixed(1)}" rx="6" fill="${col}" />
-          <text x="${x + bw/2}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="var(--foreground,#0f172a)" font-size="12" font-weight="600">${valTxt}</text>
-          <text x="${x + bw/2}" y="${H - 6}" text-anchor="middle" fill="var(--muted-foreground,#64748b)" font-size="12">${d.lbl}</text>`;
+          <text x="${x + bw/2}" y="${(y - 4).toFixed(1)}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600">${valTxt}</text>
+          <text x="${x + bw/2}" y="${H - 6}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${d.lbl}</text>`;
       }).join('');
       document.getElementById('studyTimeChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:460px; display:block;">
-        <line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${W - 8}" y2="${goalY.toFixed(1)}" stroke="var(--warning,#d97706)" stroke-dasharray="4 4" stroke-width="1.5" />
-        <text x="${W - 10}" y="${Math.max(12, goalY - 4).toFixed(1)}" text-anchor="end" fill="var(--warning,#d97706)" font-size="12" font-weight="600">Goal ${Math.round(goalMin/60)}h</text>
+        <line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${W - 8}" y2="${goalY.toFixed(1)}" stroke="var(--warning)" stroke-dasharray="4 4" stroke-width="1.5" />
+        <text x="${W - 10}" y="${Math.max(12, goalY - 4).toFixed(1)}" text-anchor="end" fill="var(--warning)" font-size="12" font-weight="600">Goal ${(Math.round((goalMin/60)*10)/10)}h</text>
         ${bars}
       </svg>`;
     }
@@ -1811,7 +2247,7 @@
     function delStudySess(id) {
       const sess = (state.studySessions || []).find(x => x.id === id);
       if (!sess) return;
-      state.studySessions = state.studySessions.filter(x => x.id !== id);
+      state.deletedIds = state.deletedIds || {}; state.deletedIds[id] = Date.now(); state.studySessions = state.studySessions.filter(x => x.id !== id);
       if (state.studyLog && state.studyLog[sess.date]) {
         state.studyLog[sess.date] = Math.max(0, Number(state.studyLog[sess.date]) - Number(sess.min || 0));
       }
@@ -1821,10 +2257,10 @@
     function renderPomoLog() {
       const today = dayKeyOffset(0);
       const todayMin = Number((state.studyLog || {})[today] || 0);
-      const goalMin = Number(state.studyGoalMin || 540);
+      const goalMin = Number(state.studyGoalMin || 750);
       document.getElementById('pomoTodayTime').textContent = fmtDur(todayMin);
       document.getElementById('pomoGoalLbl').textContent = fmtDur(goalMin);
-      document.getElementById('studyGoalHrs').value = Math.round(goalMin / 60);
+      document.getElementById('studyGoalHrs').value = (Math.round((goalMin / 60) * 10) / 10);
       const list = (state.studySessions || []).filter(x => x.date === today);
       document.getElementById('pomoSessCnt').textContent = list.length;
       document.getElementById('pomoLogList').innerHTML = !list.length
@@ -1842,7 +2278,7 @@
       document.getElementById('timerDisplay').textContent = str;
       document.getElementById('timerLabel').textContent = `${modeName} · ${running ? 'Running' : 'Paused'}`;
       document.getElementById('timerRing').setAttribute('stroke-dashoffset', (POMO_RING * (1 - (pomoDurSec ? pomoRemSec / pomoDurSec : 0))).toFixed(2));
-      document.getElementById('timerRing').setAttribute('stroke', pomoMode === 'focus' ? 'var(--primary,#2563eb)' : 'var(--success,#16a34a)');
+      document.getElementById('timerRing').setAttribute('stroke', pomoMode === 'focus' ? 'var(--primary)' : 'var(--success)');
       document.getElementById('btnTimerStart').classList.toggle('hidden', running);
       document.getElementById('btnTimerPause').classList.toggle('hidden', !running);
       document.getElementById('btnTimerToggle').textContent = running ? `${str} · Study` : 'Study';
@@ -1852,7 +2288,7 @@
       document.getElementById('miniTimer').classList.toggle('hidden', !showMini);
       document.getElementById('miniTime').textContent = str;
       document.getElementById('miniMeta').textContent = `${modeName} · ${pomoTaskLabel}`;
-      document.getElementById('miniDot').style.background = pomoMode === 'focus' ? 'var(--primary,#2563eb)' : 'var(--success,#16a34a)';
+      document.getElementById('miniDot').style.background = pomoMode === 'focus' ? 'var(--primary)' : 'var(--success)';
 
       document.querySelectorAll('#pomoModes button[data-mode]').forEach(b => {
         b.className = b.dataset.mode === pomoMode ? 'btn-primary btn-sm' : 'btn-sm';
@@ -2171,7 +2607,7 @@
                   return `<div class="soft col" style="gap:6px; padding:9px 11px;">
                     <div class="row between fwrap" style="align-items:flex-start;">
                       <label class="row" style="flex:1; min-width:180px; cursor:pointer; align-items:flex-start;">
-                        <input type="checkbox" ${done?'checked':''} onchange="setEssQ('${k}', ${done?0:30})" style="width:17px; height:17px; margin-top:2px; accent-color:var(--primary,#2563eb);" />
+                        <input type="checkbox" ${done?'checked':''} onchange="setEssQ('${k}', ${done?0:30})" style="width:17px; height:17px; margin-top:2px; accent-color:var(--primary);" />
                         <div style="min-width:0;">
                           <div class="row fwrap" style="gap:6px;">
                             <strong class="${done?'strike':''}" style="font-size:12px;">SD-${String(r[0]).padStart(2,'0')}: ${esc(r[2])}</strong>
@@ -2253,9 +2689,9 @@
                       if (sd) {
                         const qv = getEmpQ(ek, lbl);
                         const ck = qv >= 25;
-                        return `<div class="row between fwrap" style="padding:6px 8px; border-radius:8px; background:var(--card,#fff); border:1px solid var(--border,#e2e8f0); font-size:12px;">
+                        return `<div class="row between fwrap" style="padding:6px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border); font-size:12px;">
                           <label class="row" style="cursor:pointer; flex:1; min-width:110px;">
-                            <input type="checkbox" ${ck?'checked':''} onchange="setEmpQ('${ek}', ${ck?0:25})" style="width:16px; height:16px; accent-color:var(--primary,#2563eb);" />
+                            <input type="checkbox" ${ck?'checked':''} onchange="setEmpQ('${ek}', ${ck?0:25})" style="width:16px; height:16px; accent-color:var(--primary);" />
                             <span class="${ck?'strike':''}"><strong>${esc(lbl)}</strong></span>
                           </label>
                           <div class="row tnum" style="gap:4px;">
@@ -2266,7 +2702,7 @@
                         </div>`;
                       }
                       const ck = !!(state.empDone || {})[ek];
-                      return `<label class="check-row" style="padding:6px 8px; background:var(--card,#fff);">
+                      return `<label class="check-row" style="padding:6px 8px; background:var(--card);">
                         <input type="checkbox" ${ck?'checked':''} onchange="toggleEmpItem('${ek}')" />
                         <span class="${ck?'strike':''}">${esc(lbl)} <span class="muted">(${lbl==='PYQs'?'PYQs':'study'})</span></span>
                       </label>`;
@@ -2320,25 +2756,42 @@
       save(); renderAll();
     }
 
-    document.getElementById('ovScopeAll').addEventListener('click', () => { state.ovScope = 'ALL'; save(); renderAll(); });
-    document.getElementById('ovScopeSheets').addEventListener('click', () => { state.ovScope = 'SHEETS'; save(); renderAll(); });
-    document.getElementById('bSubEss').addEventListener('click', () => { state.bookSub = 'ess'; save(); renderBooks(); });
-    document.getElementById('bSubEmp').addEventListener('click', () => { state.bookSub = 'emp'; save(); renderBooks(); });
-    document.querySelectorAll('#bookFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.bookFilter = b.dataset.bf; save(); renderBooks(); }));
+    document.getElementById('ovScopeAll').addEventListener('click', () => { state.ovScope = 'ALL'; save(true); renderAll(); });
+    document.getElementById('ovScopeSheets').addEventListener('click', () => { state.ovScope = 'SHEETS'; save(true); renderAll(); });
+    document.getElementById('bSubEss').addEventListener('click', () => { state.bookSub = 'ess'; save(true); renderBooks(); });
+    document.getElementById('bSubEmp').addEventListener('click', () => { state.bookSub = 'emp'; save(true); renderBooks(); });
+    document.querySelectorAll('#bookFilters .fbtn').forEach(b => b.addEventListener('click', () => { state.bookFilter = b.dataset.bf; save(true); renderBooks(); }));
     document.getElementById('bookSearch').addEventListener('input', renderBooks);
 
-    // ---- PRIVATE GITHUB GIST CLOUD SYNC (token stored locally only) ----
+    // ---- PRIVATE GITHUB GIST CLOUD SYNC v11 (Safe Merge + Auto-Pull + No-Cache) ----
     const SYNC_KEY = 'ipmat_sync_cfg_v1';
     const GIST_FILE = 'ipmat-2027-planner-sync.json';
     let syncBusy = false;
+    let syncLastErr = '';
     let autoSyncTimer = null;
 
+    function guessDevice() {
+      const ua = navigator.userAgent || '';
+      if (/iPad|Tablet/i.test(ua)) return 'Tablet';
+      if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return 'Tablet';
+      if (/Mobile|iPhone|Android/i.test(ua)) return 'Phone';
+      return 'Laptop';
+    }
+    function normGistId(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const m = s.match(/([a-f0-9]{20,})/i);
+      return m ? m[1] : s.replace(/^\/+|\/+$/g, '');
+    }
     function loadSyncCfg() {
       try {
         const raw = localStorage.getItem(SYNC_KEY);
-        if (raw) return Object.assign({ token:'', gistId:'', autoSync:true, lastSyncAt:0 }, JSON.parse(raw));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign({ token:'', gistId:'', autoSync:true, lastSyncAt:0, lastRemoteAt:0, dirty:false, device:guessDevice() }, parsed);
+        }
       } catch {}
-      return { token:'', gistId:'', autoSync:true, lastSyncAt:0 };
+      return { token:'', gistId:'', autoSync:true, lastSyncAt:0, lastRemoteAt:0, dirty:false, device:guessDevice() };
     }
     let syncCfg = loadSyncCfg();
     function saveSyncCfg() {
@@ -2348,7 +2801,8 @@
     function syncTimeAgo(ts) {
       if (!ts) return 'never';
       const s = Math.floor((Date.now() - ts) / 1000);
-      if (s < 60) return 'just now';
+      if (s < 10) return 'just now';
+      if (s < 60) return `${s}s ago`;
       if (s < 3600) return `${Math.floor(s/60)}m ago`;
       if (s < 86400) return `${Math.floor(s/3600)}h ago`;
       return new Date(ts).toLocaleDateString('en-GB', { day:'2-digit', month:'short' });
@@ -2357,26 +2811,134 @@
       const badge = document.getElementById('syncBadge');
       const status = document.getElementById('syncStatusText');
       const hdrBtn = document.getElementById('btnBackupOpen');
+      const qBtn = document.getElementById('btnQuickSync');
       const ready = !!(syncCfg.token && syncCfg.gistId);
       if (badge) {
-        badge.textContent = syncBusy ? 'Syncing…' : ready ? (navigator.onLine ? 'Connected' : 'Offline') : (syncCfg.token ? 'Needs ID' : 'Not set up');
-        badge.className = ready && navigator.onLine ? 'pill pill-done' : 'pill';
+        badge.textContent = syncBusy ? 'Syncing…' : syncLastErr ? 'Error' : ready ? (navigator.onLine ? (syncCfg.dirty ? 'Pending ↑' : 'Synced ✓') : 'Offline') : (syncCfg.token ? 'Needs ID' : 'Not set up');
+        badge.className = syncLastErr ? 'pill pill-backlog' : (ready && navigator.onLine && !syncCfg.dirty ? 'pill pill-done' : (syncCfg.dirty ? 'pill pill-today' : 'pill'));
       }
-      if (hdrBtn) hdrBtn.textContent = ready ? (syncBusy ? 'Sync…' : 'Sync') : 'Backup';
+      if (hdrBtn) hdrBtn.textContent = ready ? 'Sync Settings' : 'Backup';
+      if (qBtn) {
+        qBtn.classList.toggle('hidden', !ready);
+        qBtn.textContent = syncBusy ? '↻ …' : syncLastErr ? '↻ Retry' : syncCfg.dirty ? '↑ Sync' : '↻ Sync';
+      }
       if (status) {
+        const byWho = state.updatedBy ? ` · last edit: ${state.updatedBy}` : '';
         status.textContent = msg || (ready
-          ? `Last synced: ${syncTimeAgo(syncCfg.lastSyncAt)} · ${navigator.onLine ? 'Online' : 'Offline (queued locally)'}`
+          ? `Last synced: ${syncTimeAgo(syncCfg.lastSyncAt)}${byWho} · ${navigator.onLine ? 'Online' : 'Offline'}`
           : 'Offline-first: all changes always save locally first.');
       }
     }
+
+    function readSyncInputs() {
+      const tokEl = document.getElementById('syncToken');
+      const gidEl = document.getElementById('syncGistId');
+      const devEl = document.getElementById('syncDevice');
+      if (tokEl) syncCfg.token = tokEl.value.trim();
+      if (gidEl) {
+        const clean = normGistId(gidEl.value);
+        syncCfg.gistId = clean;
+        if (clean && gidEl.value !== clean) gidEl.value = clean;
+      }
+      if (devEl && devEl.value.trim()) syncCfg.device = devEl.value.trim();
+    }
+
     function cleanPayloadForCloud() {
       const copy = JSON.parse(JSON.stringify(state));
       delete copy.activeTimer;
       copy.updatedAt = state.updatedAt || Date.now();
+      copy.updatedBy = state.updatedBy || syncCfg.device || 'Device';
       return copy;
     }
+
+    // Safe non-destructive merge when two devices both edited offline!
+    function mergeById(locArr, remArr, delMap, remoteNewer) {
+      const map = {};
+      (remArr || []).forEach(it => { if (it && it.id && !(delMap[it.id])) map[it.id] = JSON.parse(JSON.stringify(it)); });
+      (locArr || []).forEach(it => {
+        if (!it || !it.id || delMap[it.id]) return;
+        if (!map[it.id]) {
+          map[it.id] = JSON.parse(JSON.stringify(it));
+        } else {
+          const rTs = Number(map[it.id]._ts || 0);
+          const lTs = Number(it._ts || 0);
+          if (lTs > rTs) map[it.id] = JSON.parse(JSON.stringify(it));
+          else if (lTs === rTs && !remoteNewer) map[it.id] = JSON.parse(JSON.stringify(it));
+        }
+      });
+      return Object.values(map);
+    }
+
+    function mergeStates(loc, rem) {
+      const locTs = Number(loc.updatedAt || 0);
+      const remTs = Number(rem.updatedAt || 0);
+      const remNewer = remTs >= locTs;
+      const base = defaultState();
+      const uiKeep = { tab: loc.tab, filter: loc.filter, planSub: loc.planSub, bookSub: loc.bookSub, bookFilter: loc.bookFilter, ovScope: loc.ovScope, activeTimer: loc.activeTimer };
+
+      // Merge deletion tombstones (keep latest timestamp per id)
+      const deletedIds = Object.assign({}, rem.deletedIds || {});
+      Object.entries(loc.deletedIds || {}).forEach(([k, v]) => { deletedIds[k] = Math.max(Number(deletedIds[k]||0), Number(v||0)); });
+
+      // Sheets: per-sheet _ts wins (never wipes out another sheet edited on another device!)
+      const sheets = mergeById(loc.sheets, rem.sheets, deletedIds, remNewer);
+
+      // Boolean maps: prefer newer side when both have value, keep keys present on either side
+      const mergeBoolMap = (a, b) => {
+        const out = Object.assign({}, remNewer ? a : b, remNewer ? b : a);
+        return out;
+      };
+      // Numeric maps (essQs, empQs, studyLog): keep newer side if both changed, union keys
+      const mergeNumMap = (a, b) => Object.assign({}, remNewer ? a : b, remNewer ? b : a);
+
+      // bookDoubts: union arrays per key (if remote newer for a cleared key, remote wins)
+      const bookDoubts = {};
+      const allDk = new Set([...Object.keys(loc.bookDoubts || {}), ...Object.keys(rem.bookDoubts || {})]);
+      allDk.forEach(k => {
+        const la = (loc.bookDoubts || {})[k] || [];
+        const ra = (rem.bookDoubts || {})[k] || [];
+        bookDoubts[k] = remNewer ? ra : la;
+        if (!bookDoubts[k].length) delete bookDoubts[k];
+      });
+
+      const quickTasks = mergeById(loc.quickTasks, rem.quickTasks, deletedIds, remNewer);
+      const mocks = mergeById(loc.mocks, rem.mocks, deletedIds, remNewer);
+      const studySessions = mergeById(loc.studySessions, rem.studySessions, deletedIds, remNewer)
+        .sort((a,b) => (b.id || '').localeCompare(a.id || '')).slice(0, 80);
+
+      // Recompute studyLog accurately from unioned sessions if one side had extra sessions
+      const studyLog = mergeNumMap(loc.studyLog || {}, rem.studyLog || {});
+      const sessSums = {};
+      studySessions.forEach(ss => { if (ss && ss.date) sessSums[ss.date] = (sessSums[ss.date] || 0) + Number(ss.min || 0); });
+      Object.entries(sessSums).forEach(([d, sum]) => { studyLog[d] = Math.max(Number(studyLog[d] || 0), sum); });
+
+      return Object.assign(base, remNewer ? loc : rem, remNewer ? rem : loc, uiKeep, {
+        sheets,
+        deletedIds,
+        planDone: mergeBoolMap(loc.planDone || {}, rem.planDone || {}),
+        sprintDone: mergeBoolMap(loc.sprintDone || {}, rem.sprintDone || {}),
+        essDone: mergeBoolMap(loc.essDone || {}, rem.essDone || {}),
+        empDone: mergeBoolMap(loc.empDone || {}, rem.empDone || {}),
+        essQs: mergeNumMap(loc.essQs || {}, rem.essQs || {}),
+        empQs: mergeNumMap(loc.empQs || {}, rem.empQs || {}),
+        bookDoubts,
+        quickTasks,
+        mocks,
+        studySessions,
+        studyLog,
+        schedOverrides: {
+          hidden: mergeBoolMap((loc.schedOverrides && loc.schedOverrides.hidden) || {}, (rem.schedOverrides && rem.schedOverrides.hidden) || {}),
+          custom: mergeById((loc.schedOverrides && loc.schedOverrides.custom) || [], (rem.schedOverrides && rem.schedOverrides.custom) || [], deletedIds, remNewer)
+        },
+        schedVer: Math.max(Number(loc.schedVer || 0), Number(rem.schedVer || 0), 4),
+        updatedAt: Math.max(locTs, remTs),
+        updatedBy: remNewer ? (rem.updatedBy || 'Cloud') : (loc.updatedBy || syncCfg.device || 'Device')
+      });
+    }
+
     async function ghGistFetch(url, opts) {
       const res = await fetch(url, {
+        cache: 'no-store',
         ...opts,
         headers: {
           'Authorization': `Bearer ${syncCfg.token.trim()}`,
@@ -2387,133 +2949,226 @@
       });
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
-        try { const j = await res.json(); if (j && j.message) detail += `: ${j.message}`; } catch {}
+        if (res.status === 401) detail = 'Invalid or expired GitHub token (401)';
+        else if (res.status === 403) detail = 'Token missing "gist" permission (403)';
+        else if (res.status === 404) detail = 'Gist ID not found — check ID & account (404)';
+        else { try { const j = await res.json(); if (j && j.message) detail += `: ${j.message}`; } catch {} }
         throw new Error(detail);
       }
       return res.json();
     }
+
+    async function fetchRemoteState(gid) {
+      const data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}?_t=${Date.now()}`, { method:'GET' });
+      const f = data.files && data.files[GIST_FILE];
+      if (!f) return null;
+      let rawText = f.content;
+      if (f.truncated && f.raw_url) {
+        const rr = await fetch(f.raw_url, { cache:'no-store' });
+        if (!rr.ok) throw new Error('Could not read full Gist file');
+        rawText = await rr.text();
+      }
+      if (!rawText) return null;
+      const parsed = JSON.parse(rawText);
+      if (!Array.isArray(parsed.sheets)) throw new Error('Invalid sync format in Gist');
+      return parsed;
+    }
+
+    async function writeRemoteState(gid) {
+      const body = {
+        description: 'IPMAT 2027 Planner private sync data',
+        files: { [GIST_FILE]: { content: JSON.stringify(cleanPayloadForCloud()) } }
+      };
+      let data;
+      if (!gid) {
+        body.public = false;
+        data = await ghGistFetch('https://api.github.com/gists', { method:'POST', body: JSON.stringify(body) });
+        syncCfg.gistId = data.id;
+        const gidEl = document.getElementById('syncGistId');
+        if (gidEl) gidEl.value = data.id;
+      } else {
+        data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'PATCH', body: JSON.stringify(body) });
+      }
+      return data;
+    }
+
     async function syncPush(silent) {
-      const tok = (document.getElementById('syncToken').value || syncCfg.token || '').trim();
-      const gid = (document.getElementById('syncGistId').value || syncCfg.gistId || '').trim();
-      if (!tok) { if (!silent) toast('Paste your GitHub token first'); return; }
+      if (syncBusy) return;
+      readSyncInputs();
+      if (!syncCfg.token) { if (!silent) toast('Paste your GitHub token first'); return; }
       if (!navigator.onLine) { updateSyncUI('Offline — saved locally, will sync when online.'); return; }
-      syncCfg.token = tok; syncCfg.gistId = gid; syncBusy = true; updateSyncUI('Uploading to private Gist…');
+      syncBusy = true; syncLastErr = ''; saveSyncCfg(); updateSyncUI('Uploading to private Gist…');
       try {
-        const body = {
-          description: 'IPMAT 2027 Planner private sync data',
-          files: { [GIST_FILE]: { content: JSON.stringify(cleanPayloadForCloud()) } }
-        };
-        let data;
-        if (!gid) {
-          body.public = false;
-          data = await ghGistFetch('https://api.github.com/gists', { method:'POST', body: JSON.stringify(body) });
-          syncCfg.gistId = data.id;
-          document.getElementById('syncGistId').value = data.id;
-        } else {
-          data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'PATCH', body: JSON.stringify(body) });
-        }
+        await writeRemoteState(syncCfg.gistId);
         syncCfg.lastSyncAt = Date.now();
+        syncCfg.lastRemoteAt = Number(state.updatedAt || Date.now());
+        syncCfg.dirty = false;
         syncBusy = false; saveSyncCfg();
-        updateSyncUI(`Uploaded · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
-        if (!silent) toast(gid ? 'Synced ↑ to cloud!' : 'Created private Gist & synced!');
+        updateSyncUI(`Uploaded by ${syncCfg.device} · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+        if (!silent) toast('Synced ↑ to cloud!');
       } catch (err) {
-        syncBusy = false; updateSyncUI(`Sync failed: ${err.message}`);
+        syncBusy = false; syncLastErr = err.message; updateSyncUI(`Sync failed: ${err.message}`);
         if (!silent) toast(`Sync error: ${err.message}`);
       }
     }
+
     async function syncPull(silent) {
-      const tok = (document.getElementById('syncToken').value || syncCfg.token || '').trim();
-      const gid = (document.getElementById('syncGistId').value || syncCfg.gistId || '').trim();
-      if (!tok || !gid) { if (!silent) toast('Enter both Token and Gist ID to pull'); return; }
+      if (syncBusy) return;
+      readSyncInputs();
+      if (!syncCfg.token || !syncCfg.gistId) { if (!silent) toast('Enter both Token and Gist ID to pull'); return; }
       if (!navigator.onLine) { updateSyncUI('Offline — using local saved data.'); return; }
-      syncCfg.token = tok; syncCfg.gistId = gid; syncBusy = true; updateSyncUI('Checking private Gist…');
+      syncBusy = true; syncLastErr = ''; saveSyncCfg(); updateSyncUI('Downloading from private Gist…');
       try {
-        const data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'GET' });
-        const f = data.files && data.files[GIST_FILE];
-        if (!f || !f.content) throw new Error('Sync file missing in Gist');
-        const remote = JSON.parse(f.content);
-        if (!Array.isArray(remote.sheets)) throw new Error('Invalid sync format');
-        const localAt = state.activeTimer;
-        state = Object.assign(defaultState(), remote, { activeTimer: localAt });
+        const remote = await fetchRemoteState(syncCfg.gistId);
+        if (!remote) throw new Error('Sync file missing in Gist');
+        const uiKeep = { tab: state.tab, filter: state.filter, planSub: state.planSub, bookSub: state.bookSub, bookFilter: state.bookFilter, ovScope: state.ovScope, activeTimer: state.activeTimer };
+        state = Object.assign(defaultState(), remote, uiKeep);
         save(true);
         syncCfg.lastSyncAt = Date.now();
+        syncCfg.lastRemoteAt = Number(remote.updatedAt || 0);
+        syncCfg.dirty = false;
         syncBusy = false; saveSyncCfg();
         renderAll(); renderPomoLog();
-        updateSyncUI(`Downloaded · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+        updateSyncUI(`Pulled from ${remote.updatedBy || 'cloud'} · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
         if (!silent) toast('Pulled latest progress ↓');
       } catch (err) {
-        syncBusy = false; updateSyncUI(`Pull failed: ${err.message}`);
+        syncBusy = false; syncLastErr = err.message; updateSyncUI(`Pull failed: ${err.message}`);
         if (!silent) toast(`Pull error: ${err.message}`);
       }
     }
+
     async function smartSync(silent) {
-      const tok = (document.getElementById('syncToken').value || syncCfg.token || '').trim();
-      const gid = (document.getElementById('syncGistId').value || syncCfg.gistId || '').trim();
-      if (!tok) { if (!silent) toast('Paste your GitHub token first'); return; }
-      if (!gid) return syncPush(silent);
+      if (syncBusy) return;
+      readSyncInputs();
+      if (!syncCfg.token) { if (!silent) toast('Paste your GitHub token first'); return; }
+      if (!syncCfg.gistId) return syncPush(silent);
       if (!navigator.onLine) { updateSyncUI('Offline — using local data.'); return; }
-      syncCfg.token = tok; syncCfg.gistId = gid; syncBusy = true; updateSyncUI('Comparing local vs cloud…');
+      syncBusy = true; syncLastErr = ''; saveSyncCfg(); updateSyncUI('Checking cloud for updates…');
       try {
-        const data = await ghGistFetch(`https://api.github.com/gists/${encodeURIComponent(gid)}`, { method:'GET' });
-        const f = data.files && data.files[GIST_FILE];
-        if (!f || !f.content) { syncBusy = false; return syncPush(silent); }
-        const remote = JSON.parse(f.content);
+        const remote = await fetchRemoteState(syncCfg.gistId);
+        if (!remote) {
+          syncBusy = false;
+          return await syncPush(silent);
+        }
         const remTs = Number(remote.updatedAt || 0);
         const locTs = Number(state.updatedAt || 0);
-        syncBusy = false;
-        if (remTs > locTs + 1000) {
-          const localAt = state.activeTimer;
-          state = Object.assign(defaultState(), remote, { activeTimer: localAt });
-          save(true); syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
+        const remoteChangedSinceSync = remTs > Number(syncCfg.lastRemoteAt || 0);
+        const localDirty = !!syncCfg.dirty;
+
+        if (!localDirty && (remTs > locTs || remoteChangedSinceSync)) {
+          // Safe pull: this device has no unpushed changes — always take cloud!
+          const uiKeep = { tab: state.tab, filter: state.filter, planSub: state.planSub, bookSub: state.bookSub, bookFilter: state.bookFilter, ovScope: state.ovScope, activeTimer: state.activeTimer };
+          state = Object.assign(defaultState(), remote, uiKeep);
+          save(true);
+          syncCfg.lastSyncAt = Date.now();
+          syncCfg.lastRemoteAt = remTs;
+          syncCfg.dirty = false;
+          syncBusy = false; saveSyncCfg();
           renderAll(); renderPomoLog();
-          updateSyncUI(`Pulled newer cloud save · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
-          if (!silent) toast('Pulled newer cloud save ↓');
-        } else if (locTs > remTs + 1000) {
-          await syncPush(silent);
+          updateSyncUI(`Updated from ${remote.updatedBy || 'cloud'} · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+          if (!silent) toast(`Updated from ${remote.updatedBy || 'cloud'} ↓`);
+        } else if (localDirty && remoteChangedSinceSync) {
+          // Both devices edited! Non-destructive merge, then push merged state
+          state = mergeStates(state, remote);
+          save(true);
+          await writeRemoteState(syncCfg.gistId);
+          syncCfg.lastSyncAt = Date.now();
+          syncCfg.lastRemoteAt = Number(state.updatedAt || Date.now());
+          syncCfg.dirty = false;
+          syncBusy = false; saveSyncCfg();
+          renderAll(); renderPomoLog();
+          updateSyncUI(`Merged & synced · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+          if (!silent) toast('Merged both devices & synced!');
+        } else if (localDirty || (locTs > remTs && locTs > 0)) {
+          await writeRemoteState(syncCfg.gistId);
+          syncCfg.lastSyncAt = Date.now();
+          syncCfg.lastRemoteAt = Number(state.updatedAt || Date.now());
+          syncCfg.dirty = false;
+          syncBusy = false; saveSyncCfg();
+          updateSyncUI(`Uploaded by ${syncCfg.device} · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+          if (!silent) toast('Synced ↑ to cloud!');
         } else {
-          syncCfg.lastSyncAt = Date.now(); saveSyncCfg();
-          updateSyncUI(`Already up to date · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
+          syncCfg.lastSyncAt = Date.now();
+          syncCfg.lastRemoteAt = remTs;
+          syncBusy = false; saveSyncCfg();
+          updateSyncUI(`Up to date · ${syncTimeAgo(syncCfg.lastSyncAt)}`);
           if (!silent) toast('Already up to date ✓');
         }
       } catch (err) {
-        syncBusy = false; updateSyncUI(`Sync failed: ${err.message}`);
+        syncBusy = false; syncLastErr = err.message; updateSyncUI(`Sync failed: ${err.message}`);
         if (!silent) toast(`Sync error: ${err.message}`);
       }
     }
+
     function scheduleAutoSync() {
       if (!syncCfg.autoSync || !syncCfg.token || !syncCfg.gistId || !navigator.onLine) return;
       clearTimeout(autoSyncTimer);
-      autoSyncTimer = setTimeout(() => { syncPush(true); }, 4000);
+      autoSyncTimer = setTimeout(() => { smartSync(true); }, 1500);
     }
 
+    // Bind Sync UI (persist inputs immediately on typing/blur!)
     document.getElementById('syncToken').value = syncCfg.token || '';
     document.getElementById('syncGistId').value = syncCfg.gistId || '';
+    document.getElementById('syncDevice').value = syncCfg.device || guessDevice();
     document.getElementById('syncAuto').checked = syncCfg.autoSync !== false;
+
+    ['syncToken','syncGistId','syncDevice'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => { readSyncInputs(); syncLastErr = ''; saveSyncCfg(); });
+    });
     document.getElementById('syncAuto').addEventListener('change', e => { syncCfg.autoSync = e.target.checked; saveSyncCfg(); });
     document.getElementById('btnSyncNow').addEventListener('click', () => smartSync(false));
+    document.getElementById('btnQuickSync').addEventListener('click', () => smartSync(false));
     document.getElementById('btnSyncPush').addEventListener('click', () => syncPush(false));
     document.getElementById('btnSyncPull').addEventListener('click', () => syncPull(false));
+    document.getElementById('btnSyncTest').addEventListener('click', async () => {
+      readSyncInputs();
+      if (!syncCfg.token) { toast('Paste GitHub token first'); return; }
+      if (!syncCfg.gistId) { toast('No Gist ID yet — tap Smart Sync'); return; }
+      if (!navigator.onLine) { toast('You are offline'); return; }
+      updateSyncUI('Testing connection…');
+      try {
+        const rem = await fetchRemoteState(syncCfg.gistId);
+        if (!rem) { updateSyncUI('Connected, but Gist file empty — tap Push ↑'); toast('Gist empty — tap Push ↑'); return; }
+        const msg = `Connected ✓ · Cloud last edit: ${rem.updatedBy || 'unknown'} (${syncTimeAgo(rem.updatedAt)}) · ${rem.sheets.length} sheets`;
+        updateSyncUI(msg); toast('Connection OK ✓');
+      } catch (e) { updateSyncUI(`Test failed: ${e.message}`); toast(e.message); }
+    });
     document.getElementById('btnCopyGist').addEventListener('click', () => {
-      const id = document.getElementById('syncGistId').value.trim();
-      if (!id) { toast('No Gist ID yet — tap Smart Sync first'); return; }
-      try { navigator.clipboard.writeText(id); toast('Gist ID copied!'); } catch { toast(id); }
+      readSyncInputs();
+      if (!syncCfg.gistId) { toast('No Gist ID yet — tap Smart Sync first'); return; }
+      try { navigator.clipboard.writeText(syncCfg.gistId); toast('Gist ID copied!'); } catch { toast(syncCfg.gistId); }
     });
     document.getElementById('btnSyncClear').addEventListener('click', () => {
       if (confirm('Clear saved GitHub token & Gist ID from this device? (Your local progress stays safe.)')) {
-        syncCfg = { token:'', gistId:'', autoSync:true, lastSyncAt:0 };
+        syncCfg = { token:'', gistId:'', autoSync:true, lastSyncAt:0, lastRemoteAt:0, dirty:false, device:guessDevice() };
+        syncLastErr = '';
         document.getElementById('syncToken').value = '';
         document.getElementById('syncGistId').value = '';
         saveSyncCfg(); toast('Sync cleared on this device');
       }
     });
+
+    // Live auto-pull triggers (return from Telegram, laptop focus, Wi-Fi reconnect, every 30s!)
     window.addEventListener('online', () => {
       updateSyncUI();
       if (syncCfg.autoSync && syncCfg.token && syncCfg.gistId) smartSync(true);
     });
     window.addEventListener('offline', () => updateSyncUI());
+    window.addEventListener('focus', () => {
+      if (syncCfg.autoSync && syncCfg.token && syncCfg.gistId && navigator.onLine) smartSync(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && syncCfg.autoSync && syncCfg.token && syncCfg.gistId && navigator.onLine) smartSync(true);
+    });
+    setInterval(() => {
+      if (!document.hidden && syncCfg.autoSync && syncCfg.token && syncCfg.gistId && navigator.onLine && !syncBusy) {
+        smartSync(true);
+      }
+    }, 30000);
+
     updateSyncUI();
     if (syncCfg.autoSync && syncCfg.token && syncCfg.gistId && navigator.onLine) {
-      setTimeout(() => smartSync(true), 1200);
+      setTimeout(() => smartSync(true), 500);
     }
 
     // Migrate due dates for updated 22–25 Dec schedule without losing user progress
@@ -2521,7 +3176,7 @@
       const dueFix = { qa_02:['2026-12-23','23 Dec'], lrdi_01:['2026-12-22','22 Dec'], qa_03:['2026-12-22','22 Dec'], varc_03:['2026-12-24','24 Dec'], qa_06:['2026-12-23','23 Dec'] };
       state.sheets.forEach(s => { if (dueFix[s.id]) { s.due = dueFix[s.id][0]; s.dueLabel = dueFix[s.id][1]; } });
       state.schedVer = 2;
-      save();
+      save(true);
     }
     // Auto-add DPM 6, QA Class 05A, and VARC Class 05 to existing offline saves (zero data loss)
     if (state.schedVer < 3) {
@@ -2532,7 +3187,7 @@
         }
       });
       state.schedVer = 3;
-      save();
+      save(true);
     }
 
     // ---- OFFLINE PDF AUTO-FILL & BATCH PASTE ----
@@ -2582,7 +3237,7 @@
       if (!pendingPdfs.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
       box.classList.remove('hidden');
       box.innerHTML = pendingPdfs.map((p, i) => `
-        <div class="row between fwrap" style="padding:6px 8px; border-radius:8px; background:var(--card,#fff); border:1px solid var(--border,#e2e8f0); font-size:12px;">
+        <div class="row between fwrap" style="padding:6px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border); font-size:12px;">
           <div style="min-width:0; flex:1;">
             <strong>${esc(p.title)}</strong> <span class="muted">(${p.type} · ${p.section})</span>
             <div class="muted">${esc(p.topic)}</div>
@@ -2658,6 +3313,298 @@
       document.getElementById('batchTxt').value = '';
       save(); addM.classList.add('hidden'); renderAll(); toast(`Added ${added} sheet(s)`);
     });
+    // ---- SCHEDULE UPDATE MODAL & PLAN VIEW SWITCHERS ----
+    document.getElementById('btnViewRolling').addEventListener('click', () => setPlanView('rolling'));
+    document.getElementById('btnViewWeekly').addEventListener('click', () => setPlanView('weekly'));
+    document.getElementById('btnViewLegacy').addEventListener('click', () => setPlanView('legacy'));
+    document.getElementById('dailyCapSlider').addEventListener('input', e => {
+      state.studyGoalMin = Math.round(Number(e.target.value) * 60);
+      save(); renderAutoPlan(); renderOverviewGraphs();
+    });
+    const schM = document.getElementById('schedModal');
+    document.getElementById('btnSchedClose').addEventListener('click', () => schM.classList.add('hidden'));
+    document.getElementById('btnSchCancel').addEventListener('click', () => schM.classList.add('hidden'));
+    document.getElementById('btnSchBatchToggle').addEventListener('click', () => document.getElementById('schBatchWrap').classList.toggle('hidden'));
+    document.getElementById('btnSchSave').addEventListener('click', () => {
+      const date = document.getElementById('schDate').value || TODAY_ISO;
+      const tag = document.getElementById('schTag').value || 'CLASS';
+      const text = document.getElementById('schText').value.trim();
+      const hrs = Math.max(0.25, Number(document.getElementById('schHrs').value) || 1.5);
+      const moveKey = document.getElementById('schMoveKey').value;
+      if (!text) { toast('Enter class/task details'); return; }
+      const ov = ensureOverrides();
+      if (moveKey) {
+        if (moveKey.startsWith('ov_')) {
+          const cid = moveKey.slice(3);
+          const item = ov.custom.find(x => x.id === cid);
+          if (item) { item.date = date; item.tag = tag; item.text = text; item.hrs = hrs; item._ts = Date.now(); }
+        } else {
+          ov.hidden[moveKey] = true;
+          ov.custom.push({ id:'sc_'+Date.now(), date, tag, text, hrs, _ts:Date.now() });
+        }
+      } else {
+        ov.custom.push({ id:'sc_'+Date.now(), date, tag, text, hrs, _ts:Date.now() });
+      }
+      save(); schM.classList.add('hidden'); renderAll(); toast('Schedule updated!');
+    });
+    document.getElementById('btnSchBatchAdd').addEventListener('click', () => {
+      const lines = (document.getElementById('schBatchTxt').value || '').split('\n').map(l => l.trim()).filter(Boolean);
+      if (!lines.length) { toast('Paste at least 1 line'); return; }
+      const ov = ensureOverrides();
+      let cnt = 0;
+      lines.forEach((ln, i) => {
+        const p = ln.split('|').map(x => x.trim());
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(p[0]||'') ? p[0] : TODAY_ISO;
+        const tag = (p[1] || 'CLASS').toUpperCase();
+        const text = p[2] || '';
+        if (!text) return;
+        const hrs = Math.max(0.25, Number(p[3]) || estTaskHrs(tag, text));
+        ov.custom.push({ id:'sc_'+Date.now()+'_'+i, date, tag, text, hrs, _ts:Date.now() });
+        cnt++;
+      });
+      document.getElementById('schBatchTxt').value = '';
+      save(); schM.classList.add('hidden'); renderAll(); toast(`Added ${cnt} schedule item(s)`);
+    });
+    // ---- OFFLINE PDF BATCH SCHEDULE IMPORTER (zero external libs!) ----
+    let pendingSchedPdfs = [];
+
+    async function inflateDeflateBytes(bytes) {
+      if (typeof DecompressionStream === 'undefined') return null;
+      for (const fmt of ['deflate', 'deflate-raw']) {
+        try {
+          const ds = new DecompressionStream(fmt);
+          const writer = ds.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const out = await new Response(ds.readable).arrayBuffer();
+          return new Uint8Array(out);
+        } catch {}
+      }
+      return null;
+    }
+
+    function decodePdfStrings(chunk) {
+      const out = [];
+      // Match literal strings (...) inside TJ/Tj text operators
+      const re = /\(((?:\\.|[^\\()])*)\)/g;
+      let m;
+      while ((m = re.exec(chunk)) !== null) {
+        const s = m[1]
+          .replace(/\\n/g, ' ')
+          .replace(/\\r/g, ' ')
+          .replace(/\\t/g, ' ')
+          .replace(/\\([()\\])/g, '$1')
+          .replace(/\\([0-7]{1,3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)));
+        if (s.trim()) out.push(s);
+      }
+      // Also match UTF-16BE / Latin hex strings <...>
+      const hre = /<([0-9A-Fa-f]{4,})>/g;
+      while ((m = hre.exec(chunk)) !== null) {
+        const hx = m[1];
+        if (hx.length % 4 === 0 && (hx.startsWith('FEFF') || hx.startsWith('00'))) {
+          let txt = '';
+          const start = hx.startsWith('FEFF') ? 4 : 0;
+          for (let i = start; i + 3 < hx.length; i += 4) {
+            const code = parseInt(hx.slice(i, i + 4), 16);
+            if (code >= 32 && code <= 126) txt += String.fromCharCode(code);
+          }
+          if (txt.trim()) out.push(txt);
+        }
+      }
+      return out.join(' ');
+    }
+
+    async function extractPdfTextOffline(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const latin = new TextDecoder('latin1').decode(buf);
+      const chunks = [];
+      let pos = 0;
+      while (pos < latin.length) {
+        const sIdx = latin.indexOf('stream', pos);
+        if (sIdx === -1) break;
+        let dataStart = sIdx + 6;
+        if (latin[dataStart] === '\r' && latin[dataStart + 1] === '\n') dataStart += 2;
+        else if (latin[dataStart] === '\n' || latin[dataStart] === '\r') dataStart += 1;
+        const eIdx = latin.indexOf('endstream', dataStart);
+        if (eIdx === -1) break;
+        const header = latin.slice(Math.max(0, sIdx - 220), sIdx);
+        const rawSlice = buf.subarray(dataStart, eIdx);
+        let decoded = '';
+        if (/\/FlateDecode\b/.test(header)) {
+          const inf = await inflateDeflateBytes(rawSlice);
+          if (inf) decoded = new TextDecoder('latin1').decode(inf);
+        } else {
+          decoded = latin.slice(dataStart, eIdx);
+        }
+        if (decoded && /\bBT\b|\bTj\b|\bTJ\b/.test(decoded)) {
+          const str = decodePdfStrings(decoded);
+          if (str.trim()) chunks.push(str);
+        }
+        pos = eIdx + 9;
+      }
+      if (!chunks.length) {
+        // Fallback: scan whole raw text for readable runs
+        chunks.push(latin.replace(/[^\x20-\x7E\n]/g, ' '));
+      }
+      return chunks.join('\n').replace(/[ \t]+/g, ' ').trim();
+    }
+
+    function parseAnyDateToken(txt) {
+      const mMap = { jan:'01', feb:'02', mar:'03', apr:'04', may:'05', jun:'06', jul:'07', aug:'08', sep:'09', oct:'10', nov:'11', dec:'12' };
+      // YYYY-MM-DD
+      let m = txt.match(/\b(202[67])-(\d{2})-(\d{2})\b/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      // DD-Dec-26 or DD Dec 2026
+      m = txt.match(/\b(\d{1,2})[-\s](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-\s](20)?(\d{2})\b/i);
+      if (m) {
+        const dd = String(m[1]).padStart(2, '0');
+        const mm = mMap[m[2].slice(0,3).toLowerCase()];
+        const yy = m[4].length === 2 ? '20' + m[4] : m[4];
+        return `${yy}-${mm}-${dd}`;
+      }
+      return '';
+    }
+
+    function parseScheduleTextToItems(text, fallbackDate) {
+      const items = [];
+      const seen = new Set();
+      // Collect all date tokens in order with positions
+      const dateRe = /\b(?:(202[67]-\d{2}-\d{2})|(\d{1,2}[-\s](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-\s](?:20)?\d{2}))\b/gi;
+      const dateMatches = [...text.matchAll(dateRe)];
+
+      // Pattern 1: Time range + Plus Batch / Revision / Mock / Test line
+      const entryRe = /(\d{1,2}:\d{2}\s*(?:to|[-–])\s*\d{1,2}:\d{2}\s*(?:am|pm)?\s*(?:Plus Batch Class|Revision|IPMAT|Mock|Test|Bootcamp)[^\n]{5,120}?)(?=(?:Offline at Center|ONLINE on Portal|Online at Portal|Bapu Nagar|Vaishali Nagar|Malviya Nagar|Mansarovar|\d{1,2}:\d{2}\s*(?:to|[-–])|$))/gi;
+      let m;
+      while ((m = entryRe.exec(text)) !== null) {
+        const raw = m[1].replace(/\s+/g, ' ').trim();
+        // Find nearest preceding date token
+        let dIso = fallbackDate || TODAY_ISO;
+        for (const dm of dateMatches) {
+          if (dm.index <= m.index) dIso = parseAnyDateToken(dm[0]) || dIso;
+        }
+        const cleaned = raw
+          .replace(/\s+(Offline|Online|ONLINE).*$/i, '')
+          .replace(/\s*,\s*\)/g, ')')
+          .trim();
+        const tag = /mock/i.test(cleaned) ? 'MOCK'
+          : /test/i.test(cleaned) ? 'TESTS'
+          : /bootcamp/i.test(cleaned) ? 'BOOTCAMP'
+          : /analysis/i.test(cleaned) ? 'ANALYSIS'
+          : 'CLASS';
+        const dedupeKey = dIso + '|' + cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48);
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+        items.push({ keep: true, date: dIso, tag, text: cleaned, hrs: estTaskHrs(tag, cleaned) });
+      }
+
+      // Pattern 2: Simpler fallback — any "Plus Batch Class ..." even without time prefix
+      if (!items.length) {
+        const clsRe = /((?:Plus Batch Class|Revision)\s+(?:QA|VA|LR)\s*\d+[^\n]{3,110}?)(?=(?:Offline|Online|ONLINE|Plus Batch|Revision|$))/gi;
+        while ((m = clsRe.exec(text)) !== null) {
+          const cleaned = m[1].replace(/\s+/g, ' ').trim();
+          let dIso = fallbackDate || TODAY_ISO;
+          for (const dm of dateMatches) {
+            if (dm.index <= m.index) dIso = parseAnyDateToken(dm[0]) || dIso;
+          }
+          const dedupeKey = dIso + '|' + cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48);
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+          items.push({ keep: true, date: dIso, tag: 'CLASS', text: cleaned, hrs: 1.5 });
+        }
+      }
+      return items.sort((a,b) => a.date.localeCompare(b.date));
+    }
+
+    function renderSchPdfPreview() {
+      const box = document.getElementById('schPdfPreview');
+      if (!pendingSchedPdfs.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.classList.remove('hidden');
+      box.innerHTML = pendingSchedPdfs.map((it, i) => `
+        <div class="col" style="padding:6px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border); gap:4px; font-size:12px;">
+          <div class="row between fwrap" style="gap:5px;">
+            <label class="row" style="gap:5px; cursor:pointer;">
+              <input type="checkbox" ${it.keep?'checked':''} onchange="pendingSchedPdfs[${i}].keep=this.checked" style="width:15px; height:15px; accent-color:var(--primary);" />
+              <input type="date" value="${it.date}" onchange="pendingSchedPdfs[${i}].date=this.value" style="min-height:26px; padding:1px 5px;" />
+            </label>
+            <div class="row" style="gap:4px;">
+              <select onchange="pendingSchedPdfs[${i}].tag=this.value" style="min-height:26px; padding:1px 4px;">
+                ${['CLASS','BOOK','TESTS','MOCK','ANALYSIS','DPM','BOOTCAMP','SELF-STUDY'].map(t => `<option value="${t}" ${it.tag===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+              <input type="number" min="0.25" max="12" step="0.25" value="${it.hrs}" onchange="pendingSchedPdfs[${i}].hrs=Math.max(0.25,Number(this.value)||1)" style="width:46px; min-height:26px; text-align:center; padding:1px;" />
+              <span class="muted">h</span>
+            </div>
+          </div>
+          <input type="text" value="${esc(it.text)}" onchange="pendingSchedPdfs[${i}].text=this.value" style="width:100%; min-height:28px; padding:2px 6px;" />
+        </div>
+      `).join('') + `<div class="row between fwrap" style="gap:6px; padding-top:4px;">
+        <button type="button" class="btn-sm" onclick="pendingSchedPdfs=[];renderSchPdfPreview();document.getElementById('schPdfStatus').classList.add('hidden');">Clear</button>
+        <button type="button" class="btn-primary btn-sm" onclick="commitPendingSchedPdfs()">Add Selected to Planner</button>
+      </div>`;
+    }
+
+    function commitPendingSchedPdfs() {
+      const ov = ensureOverrides();
+      const chosen = pendingSchedPdfs.filter(x => x.keep && x.text && x.text.trim());
+      if (!chosen.length) { toast('Select at least 1 item'); return; }
+      chosen.forEach((it, i) => {
+        ov.custom.push({
+          id: 'sc_' + Date.now() + '_' + i,
+          date: it.date || TODAY_ISO,
+          tag: it.tag || 'CLASS',
+          text: it.text.trim(),
+          hrs: Math.max(0.25, Number(it.hrs) || 1.5),
+          _ts: Date.now()
+        });
+      });
+      pendingSchedPdfs = [];
+      renderSchPdfPreview();
+      document.getElementById('schPdfStatus').classList.add('hidden');
+      save(); schM.classList.add('hidden'); renderAll();
+      toast(`Added ${chosen.length} schedule item(s) from PDF!`);
+    }
+
+    document.getElementById('btnSchPickPdf').addEventListener('click', () => document.getElementById('schPdfInput').click());
+    document.getElementById('schPdfInput').addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const st = document.getElementById('schPdfStatus');
+      st.classList.remove('hidden');
+      st.textContent = `Reading ${files.length} PDF(s) offline…`;
+      const all = [];
+      for (const f of files) {
+        try {
+          const fnameDate = parseAnyDateToken(f.name) || document.getElementById('schDate').value || TODAY_ISO;
+          const txt = await extractPdfTextOffline(f);
+          const parsed = parseScheduleTextToItems(txt, fnameDate);
+          all.push(...parsed);
+        } catch {}
+      }
+      if (!all.length) {
+        pendingSchedPdfs = [];
+        renderSchPdfPreview();
+        st.textContent = 'Could not auto-detect table rows (some PDFs are scanned images). Use the Batch Paste box below—or add them quickly above.';
+        toast('No readable text rows found — use Batch Paste');
+      } else {
+        pendingSchedPdfs = all;
+        renderSchPdfPreview();
+        st.textContent = `Found ${all.length} unique class/task item(s) from ${files.length} PDF(s). Check dates & tap Add Selected.`;
+        toast(`Found ${all.length} item(s) from PDF!`);
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btnSchResetOverrides').addEventListener('click', () => {
+      if (confirm('Reset all custom timetable edits back to the original PDF schedule?')) {
+        state.schedOverrides = { hidden: {}, custom: [] };
+        save(); schM.classList.add('hidden'); renderAll(); toast('Schedule reset');
+      }
+    });
+    if (!state.schedVer || state.schedVer < 4) {
+      if (!state.studyGoalMin || state.studyGoalMin === 540) state.studyGoalMin = 750;
+      state.schedVer = 4;
+      save(true);
+    }
+    setPlanView('rolling');
     setPlanSub(state.planSub || 'catch');
     loadActiveTimer();
     populatePomoTasks();
