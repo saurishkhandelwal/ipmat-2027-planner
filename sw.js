@@ -1,5 +1,9 @@
-const CACHE = 'ipmat-planner-v14';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'ipmat-planner-v22';
+const ASSETS = [
+  './', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
+  './hero-banner.jpg', './demon-lord.jpg', './demon-lord-alt.jpg', './demon-lord-break.jpg',
+  './protagonist.jpg', './tile-manuals.jpg', './tile-trials.jpg', './backlog-soldiers.jpg'
+];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
