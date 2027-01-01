@@ -1,12 +1,12 @@
 {
-  "name": "IPMAT 2027 Planner",
-  "short_name": "IPMAT 2027",
-  "description": "Simple offline IPMAT Indore 2027 study planner and question tracker",
+  "name": "IPMAT 2027 · Demonic Codex",
+  "short_name": "IPMAT Codex",
+  "description": "Chronicles of the Demonic Faction themed offline IPMAT Indore 2027 study planner",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3ead8",
-  "theme_color": "#225c4a",
+  "background_color": "#141821",
+  "theme_color": "#1b2130",
   "icons": [
     {
       "src": "./icon-192.png",
